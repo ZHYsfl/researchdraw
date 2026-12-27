@@ -37,6 +37,7 @@ export type ShortcutName =
       | "flipHorizontal"
       | "flipVertical"
       | "hyperlink"
+      | "insertLatex"
       | "toggleElementLock"
       | "resetZoom"
       | "zoomOut"
@@ -114,6 +115,7 @@ const shortcutMap: Record<ShortcutName, string[]> = {
   distributeVertically: [getShortcutKey("Alt+V")],
   viewMode: [getShortcutKey("Alt+R")],
   hyperlink: [getShortcutKey("CtrlOrCmd+K")],
+  insertLatex: [getShortcutKey("CtrlOrCmd+Shift+M")],
   toggleElementLock: [getShortcutKey("CtrlOrCmd+Shift+L")],
   resetZoom: [getShortcutKey("CtrlOrCmd+0")],
   zoomOut: [getShortcutKey("CtrlOrCmd+-")],

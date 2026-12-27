@@ -17,6 +17,7 @@ import { containsCJK } from "@excalidraw/element";
 
 import {
   type FontMetadata,
+  getCSSFontWeight,
   getFontString,
   setCustomFontMetadata,
   PromisePool,
@@ -31,7 +32,12 @@ import { Scene } from "@excalidraw/element";
 
 import type { RenderEnvironment } from "@excalidraw/element";
 
-import type { CustomFontFamily, FontFamily } from "@excalidraw/common";
+import type {
+  CustomFontFamily,
+  FontFamily,
+  FontStyle,
+  FontWeight,
+} from "@excalidraw/common";
 
 import type {
   ExcalidrawElement,
@@ -799,6 +805,7 @@ export class Fonts {
 
     const families = Fonts.getUniqueFamilies(elements);
     const charsPerFamily = Fonts.getCharsPerFamily(elements);
+    const variantsPerFamily = Fonts.getVariantsPerFamily(elements);
 
     // for simplicity, assuming we have just one family with the CJK handdrawn fallback
     const familyWithCJK = families.find((x) =>
@@ -823,7 +830,11 @@ export class Fonts {
     // don't trigger hundreds of concurrent requests (each performing fetch, creating a worker, etc.),
     // instead go three requests at a time, in a controlled manner, without completely blocking the main thread
     // and avoiding potential issues such as rate limits
-    const iterator = fonts.fontFacesStylesGenerator(families, charsPerFamily);
+    const iterator = fonts.fontFacesStylesGenerator(
+      families,
+      charsPerFamily,
+      variantsPerFamily,
+    );
     const concurrency = 3;
     const fontFaces = await new PromisePool(iterator, concurrency).all();
 
@@ -891,10 +902,28 @@ export class Fonts {
     fontFaceSet: FontFaceSet,
   ): Generator<Promise<void | readonly [number, FontFace[]]>> {
     for (const [index, fontFamily] of fontFamilies.entries()) {
-      const font = getFontString({
-        fontFamily,
-        fontSize: FONT_SIZES.sm,
-      });
+      const registered = this.registry.registered.get(fontFamily);
+      // Collect distinct weight/style combinations registered for this family
+      // so bold, semibold, and italic faces are preloaded alongside regular.
+      const variantDescriptors = new Map<
+        string,
+        { fontWeight?: FontWeight; fontStyle?: FontStyle }
+      >();
+      variantDescriptors.set("400:normal", {});
+      if (registered) {
+        for (const face of registered.fontFaces) {
+          const w = face.descriptors?.weight ?? "400";
+          const s = face.descriptors?.style ?? "normal";
+          const key = `${w}:${s}`;
+          if (!variantDescriptors.has(key)) {
+            const fontWeight: FontWeight | undefined =
+              w === "600" ? "semibold" : w === "700" ? "bold" : undefined;
+            const fontStyle: FontStyle | undefined =
+              s === "italic" ? "italic" : undefined;
+            variantDescriptors.set(key, { fontWeight, fontStyle });
+          }
+        }
+      }
 
       // WARN: without "text" param it does not have to mean that all font faces are loaded as it could be just one irrelevant font face!
       // instead, we are always loading chars used in the family, so that no required font faces remain unloaded.
@@ -902,35 +931,45 @@ export class Fonts {
       // empty string matches no face, skipping the load
       const text = Fonts.getCharacters(charsPerFamily, fontFamily) || " ";
 
-      // WARN: always load, never gate on `fontFaceSet.check()` - Chrome reports
-      // any family whose name matches an *installed* system font as loaded,
-      // even with its web faces unloaded (i.e. anyone with Excalifont
-      // installed), which would leave the first paint in the fallback font.
-      // `load()` has no such shortcut and settles right away (~0.1ms) when
-      // the matching faces are loaded already
-      yield promiseTry(async () => {
-        try {
-          // WARN: browser prioritizes loading only font faces with unicode ranges for characters which are present in the document (html & canvas), other font faces could stay unloaded
-          // we might want to retry here, i.e.  in case CDN is down, but so far I didn't experience any issues - maybe it handles retry-like logic under the hood
-          const fontFaces = await fontFaceSet.load(font, text);
+      for (const variant of variantDescriptors.values()) {
+        const font = getFontString({
+          fontFamily,
+          fontSize: FONT_SIZES.sm,
+          fontWeight: variant.fontWeight,
+          fontStyle: variant.fontStyle,
+        });
 
-          return [index, fontFaces];
-        } catch (e) {
-          // don't let it all fail if just one font fails to load
-          console.error(
-            `Failed to load font "${font}" from urls "${this.registry.registered
-              .get(fontFamily)
-              ?.fontFaces.map((x) => x.urls)}"`,
-            e,
-          );
-        }
-      });
+        // WARN: always load, never gate on `fontFaceSet.check()` - Chrome reports
+        // any family whose name matches an *installed* system font as loaded,
+        // even with its web faces unloaded (i.e. anyone with Excalifont
+        // installed), which would leave the first paint in the fallback font.
+        // `load()` has no such shortcut and settles right away (~0.1ms) when
+        // the matching faces are loaded already
+        yield promiseTry(async () => {
+          try {
+            // WARN: browser prioritizes loading only font faces with unicode ranges for characters which are present in the document (html & canvas), other font faces could stay unloaded
+            // we might want to retry here, i.e.  in case CDN is down, but so far I didn't experience any issues - maybe it handles retry-like logic under the hood
+            const fontFaces = await fontFaceSet.load(font, text);
+
+            return [index, fontFaces];
+          } catch (e) {
+            // don't let it all fail if just one font fails to load
+            console.error(
+              `Failed to load font "${font}" from urls "${this.registry.registered
+                .get(fontFamily)
+                ?.fontFaces.map((x) => x.urls)}"`,
+              e,
+            );
+          }
+        });
+      }
     }
   }
 
   private *fontFacesStylesGenerator(
     families: Array<FontFamily>,
     charsPerFamily: Record<FontFamily, Set<string>>,
+    variantsPerFamily?: Record<FontFamily, Set<string>>,
   ): Generator<Promise<void | readonly [number, string]>> {
     for (const [familyIndex, family] of families.entries()) {
       const { fontFaces, metadata } =
@@ -950,7 +989,36 @@ export class Fonts {
         continue;
       }
 
+      // Only filter by weight/style when a family registers multiple variants
+      const distinctFamilyVariants = new Set(
+        fontFaces.map(
+          (f) =>
+            `${f.descriptors?.weight ?? "400"}:${
+              f.descriptors?.style ?? "normal"
+            }`,
+        ),
+      );
+      const usedVariants = variantsPerFamily?.[family];
+      const hasMultipleVariants =
+        distinctFamilyVariants.size > 1 &&
+        usedVariants &&
+        usedVariants.size > 0;
+
       for (const [fontFaceIndex, fontFace] of fontFaces.entries()) {
+        if (hasMultipleVariants) {
+          const faceWeight = fontFace.descriptors?.weight ?? "400";
+          const faceStyle = fontFace.descriptors?.style ?? "normal";
+          const exactKey = `${faceWeight}:${faceStyle}`;
+          // Also match semibold (600) to 700 when family has no 600 face
+          const matchesSemiboldFallback =
+            faceWeight === "700" &&
+            !distinctFamilyVariants.has(`600:${faceStyle}`) &&
+            usedVariants.has(`600:${faceStyle}`);
+          if (!usedVariants.has(exactKey) && !matchesSemiboldFallback) {
+            continue;
+          }
+        }
+
         yield promiseTry(async () => {
           try {
             const characters = Fonts.getCharacters(charsPerFamily, family);
@@ -1034,6 +1102,30 @@ export class Fonts {
         return families;
       }, new Set<FontFamily>()),
     );
+  }
+
+  /**
+   * Get all unique weight:style combinations used per font family in the scene.
+   */
+  private static getVariantsPerFamily(
+    elements: ReadonlyArray<ExcalidrawElement>,
+  ): Record<FontFamily, Set<string>> {
+    const variantsPerFamily: Record<FontFamily, Set<string>> = {};
+
+    for (const element of elements) {
+      if (!isTextElement(element)) {
+        continue;
+      }
+
+      const weight = getCSSFontWeight(element.fontWeight) ?? "400";
+      const style = element.fontStyle === "italic" ? "italic" : "normal";
+      if (!variantsPerFamily[element.fontFamily]) {
+        variantsPerFamily[element.fontFamily] = new Set();
+      }
+      variantsPerFamily[element.fontFamily].add(`${weight}:${style}`);
+    }
+
+    return variantsPerFamily;
   }
 
   /**

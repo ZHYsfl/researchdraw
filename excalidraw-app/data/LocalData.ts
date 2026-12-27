@@ -45,6 +45,7 @@ import { FileManager } from "./FileManager";
 import { FileStatusStore } from "./fileStatusStore";
 import { Locker } from "./Locker";
 import { updateBrowserStateVersion } from "./tabSync";
+import { getAcademicLibraryItems } from "./academicLibrary";
 
 const filesStore = createStore("files-db", "files-store");
 
@@ -250,7 +251,20 @@ export class LibraryIndexedDBAdapter {
       LibraryIndexedDBAdapter.store,
     );
 
-    return IDBData || null;
+    if (IDBData && IDBData.libraryItems.length > 0) {
+      return IDBData;
+    }
+
+    // Pre-populate ResearchDraw with the built-in Academic Kit on first launch
+    try {
+      const libraryItems = getAcademicLibraryItems();
+      const seeded: LibraryPersistedData = { libraryItems };
+      await LibraryIndexedDBAdapter.save(seeded);
+      return seeded;
+    } catch (error) {
+      console.error("Failed to seed Academic Kit library", error);
+      return IDBData || null;
+    }
   }
 
   static save(data: LibraryPersistedData): MaybePromise<void> {

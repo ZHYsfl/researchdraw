@@ -26,6 +26,7 @@ import {
   FontFamilyCodeIcon,
   FontFamilyHeadingIcon,
   FontFamilyNormalIcon,
+  FontFamilySerifIcon,
   FreedrawIcon,
 } from "../icons";
 
@@ -49,8 +50,11 @@ import type { MoreFont } from "./useMoreFonts";
  * providers offer comes after them.
  */
 const LEADING_FONT_FAMILIES: readonly FontFamily[] = [
-  FONT_FAMILY.Excalifont,
+  FONT_FAMILY.Inter,
+  FONT_FAMILY["Source Serif 4"],
+  FONT_FAMILY["JetBrains Mono"],
   FONT_FAMILY.Nunito,
+  FONT_FAMILY.Excalifont,
   FONT_FAMILY["Comic Shanns"],
   FONT_FAMILY["Lilita One"],
 ];
@@ -148,11 +152,15 @@ export const getFontFamilyIcon = (
     case FONT_FAMILY.Excalifont:
     case FONT_FAMILY.Virgil:
       return FreedrawIcon;
+    case FONT_FAMILY.Inter:
     case FONT_FAMILY.Nunito:
     case FONT_FAMILY.Helvetica:
       return FontFamilyNormalIcon;
+    case FONT_FAMILY["Source Serif 4"]:
+      return FontFamilySerifIcon;
     case FONT_FAMILY["Lilita One"]:
       return FontFamilyHeadingIcon;
+    case FONT_FAMILY["JetBrains Mono"]:
     case FONT_FAMILY["Comic Shanns"]:
     case FONT_FAMILY.Cascadia:
       return FontFamilyCodeIcon;

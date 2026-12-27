@@ -22,9 +22,12 @@ import { ExcalidrawFontFace } from "./ExcalidrawFontFace";
 import { ExcalifontFontFaces } from "./Excalifont";
 import { FontsCache } from "./FontsCache";
 import { HelveticaFontFaces } from "./Helvetica";
+import { InterFontFaces } from "./Inter";
+import { JetBrainsMonoFontFaces } from "./JetBrainsMono";
 import { LiberationFontFaces } from "./Liberation";
 import { LilitaFontFaces } from "./Lilita";
 import { NunitoFontFaces } from "./Nunito";
+import { SourceSerifFontFaces } from "./SourceSerif";
 import { VirgilFontFaces } from "./Virgil";
 import { XiaolaiFontFaces } from "./Xiaolai";
 
@@ -255,6 +258,9 @@ export class FontRegistry {
       );
     };
 
+    init("Inter", ...InterFontFaces);
+    init("Source Serif 4", ...SourceSerifFontFaces);
+    init("JetBrains Mono", ...JetBrainsMonoFontFaces);
     init("Cascadia", ...CascadiaFontFaces);
     init("Comic Shanns", ...ComicShannsFontFaces);
     init("Excalifont", ...ExcalifontFontFaces);

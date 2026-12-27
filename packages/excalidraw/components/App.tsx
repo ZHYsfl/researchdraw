@@ -333,6 +333,7 @@ import { isOverScrollBars } from "../scene/scrollbars";
 import { CollabLassoTrails, LassoTrail } from "../lasso";
 import { EraserTrail } from "../eraser";
 import { getShortcutKey } from "../shortcut";
+import { isLatexElement } from "../latex/latexToSvg";
 
 import {
   getColorTargetAppStateUpdates,
@@ -6570,6 +6571,15 @@ class App extends React.Component<AppProps, AppState> {
     }
 
     if (selectedElements.length === 1 && isImageElement(selectedElements[0])) {
+      if (isLatexElement(selectedElements[0])) {
+        this.setState({
+          openDialog: {
+            name: "latex",
+            elementId: selectedElements[0].id,
+          },
+        });
+        return;
+      }
       if (
         !this.selectionTool.maybeUncropSides(
           selectedElements[0],

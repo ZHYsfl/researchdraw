@@ -42,27 +42,58 @@ export function linearPath(
   const len = (points || []).length;
   if (len > 2) {
     const ops: Op[] = [];
+    const continuous = Boolean(
+      o.continuousPath && o.roughness === 0 && o.disableMultiStroke,
+    );
     for (let i = 0; i < len - 1; i++) {
-      ops.push(
-        ..._doubleLine(
-          points[i][0],
-          points[i][1],
-          points[i + 1][0],
-          points[i + 1][1],
-          o,
-        ),
-      );
+      if (continuous) {
+        ops.push(
+          ..._line(
+            points[i][0],
+            points[i][1],
+            points[i + 1][0],
+            points[i + 1][1],
+            o,
+            i === 0,
+            false,
+          ),
+        );
+      } else {
+        ops.push(
+          ..._doubleLine(
+            points[i][0],
+            points[i][1],
+            points[i + 1][0],
+            points[i + 1][1],
+            o,
+          ),
+        );
+      }
     }
     if (close) {
-      ops.push(
-        ..._doubleLine(
-          points[len - 1][0],
-          points[len - 1][1],
-          points[0][0],
-          points[0][1],
-          o,
-        ),
-      );
+      if (continuous) {
+        ops.push(
+          ..._line(
+            points[len - 1][0],
+            points[len - 1][1],
+            points[0][0],
+            points[0][1],
+            o,
+            false,
+            false,
+          ),
+        );
+      } else {
+        ops.push(
+          ..._doubleLine(
+            points[len - 1][0],
+            points[len - 1][1],
+            points[0][0],
+            points[0][1],
+            o,
+          ),
+        );
+      }
     }
     return { type: "path", ops };
   } else if (len === 2) {
@@ -387,27 +418,74 @@ function _ellipseArc(
 export function svgPath(path: string, o: ResolvedOptions): OpSet {
   const segments = normalize(absolutize(parsePath(path)));
   const ops: Op[] = [];
+  const continuous = Boolean(
+    o.continuousPath && o.roughness === 0 && o.disableMultiStroke,
+  );
   let first: Point = [0, 0];
   let current: Point = [0, 0];
+  let subpathStarted = false;
   for (const { key, data } of segments) {
     switch (key) {
       case "M": {
         current = [data[0], data[1]];
         first = [data[0], data[1]];
+        subpathStarted = false;
         break;
       }
       case "L":
-        ops.push(..._doubleLine(current[0], current[1], data[0], data[1], o));
+        if (continuous) {
+          ops.push(
+            ..._line(
+              current[0],
+              current[1],
+              data[0],
+              data[1],
+              o,
+              !subpathStarted,
+              false,
+            ),
+          );
+          subpathStarted = true;
+        } else {
+          ops.push(..._doubleLine(current[0], current[1], data[0], data[1], o));
+        }
         current = [data[0], data[1]];
         break;
       case "C": {
         const [x1, y1, x2, y2, x, y] = data;
-        ops.push(..._bezierTo(x1, y1, x2, y2, x, y, current, o));
+        if (continuous) {
+          if (!subpathStarted) {
+            ops.push({ op: "move", data: [current[0], current[1]] });
+            subpathStarted = true;
+          }
+          ops.push({ op: "bcurveTo", data: [x1, y1, x2, y2, x, y] });
+        } else {
+          ops.push(..._bezierTo(x1, y1, x2, y2, x, y, current, o));
+        }
         current = [x, y];
         break;
       }
       case "Z":
-        ops.push(..._doubleLine(current[0], current[1], first[0], first[1], o));
+        if (continuous) {
+          if (current[0] !== first[0] || current[1] !== first[1]) {
+            ops.push(
+              ..._line(
+                current[0],
+                current[1],
+                first[0],
+                first[1],
+                o,
+                !subpathStarted,
+                false,
+              ),
+            );
+            subpathStarted = true;
+          }
+        } else {
+          ops.push(
+            ..._doubleLine(current[0], current[1], first[0], first[1], o),
+          );
+        }
         current = [first[0], first[1]];
         break;
     }
@@ -721,7 +799,14 @@ function _computeEllipsePoints(
       cx + rx * Math.cos(-increment),
       cy + ry * Math.sin(-increment),
     ]);
-    for (let angle = 0; angle <= Math.PI * 2; angle = angle + increment) {
+    const endAngle = o.continuousPath
+      ? Math.PI * 2 - increment * 0.5
+      : Math.PI * 2;
+    for (
+      let angle = 0;
+      o.continuousPath ? angle < endAngle : angle <= endAngle;
+      angle = angle + increment
+    ) {
       const p: Point = [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)];
       corePoints.push(p);
       allPoints.push(p);

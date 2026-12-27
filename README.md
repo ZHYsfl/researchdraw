@@ -1,165 +1,138 @@
-<p align="center">
-  <a href="https://excalidraw.com" target="_blank" rel="noopener">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-      <img alt="Excalidraw whiteboard: hand-drawn like diagrams, real-time collaboration, end-to-end encrypted, free and open source" src=".github/assets/banner-light.png" width="100%">
-    </picture>
-  </a>
-</p>
+# ResearchDraw
+
+**Publication-grade academic diagramming with the speed and simplicity of Excalidraw.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Built on Excalidraw](https://img.shields.io/badge/built%20on-Excalidraw-2a5b8b.svg)](https://github.com/excalidraw/excalidraw)
+
+ResearchDraw is an open-source fork of [Excalidraw](https://github.com/excalidraw/excalidraw) tailored for researchers, engineers, and technical authors. It preserves 100% of Excalidraw's lightweight interaction model, keyboard shortcuts, local `.excalidraw` save/import, SVG/PNG export, libraries, and dark mode — while replacing hand-drawn sketchiness out of the box with crisp, top-venue (NeurIPS / ICML / CVPR / OSDI / SOSP) academic vector aesthetics and native offline LaTeX formula rendering.
 
 <p align="center">
-  <a href="https://excalidraw.com"><b>Excalidraw Editor</b></a> ·
-  <a href="https://plus.excalidraw.com/docs/sdk">Documentation</a> ·
-  <a href="https://www.npmjs.com/package/@excalidraw/excalidraw">npm</a> ·
-  <a href="https://plus.excalidraw.com/blog">Blog</a> ·
-  <a href="https://plus.excalidraw.com">Excalidraw+</a>
+  <img alt="ResearchDraw publication-grade academic diagram exported as pure SVG" src=".github/assets/researchdraw-preview.png" width="100%">
 </p>
+
+---
+
+## Why ResearchDraw?
+
+- **Excalidraw's UX, not Figma's overhead**: Keep instant arrow binding, keyboard flowcharts (`Ctrl/Cmd + Arrow`), double-click labels, undo/redo, frames, and local-first speed.
+- **Publication-grade by default**: Draw a box, label, or arrow and it immediately looks camera-ready — no manual roughness resets, font hunting, or stroke tweaking.
+- **Pure-vector exports for papers**: Export standalone `.svg` with subsetted embedded fonts, round line joins, and **inlined native vector LaTeX paths** (ready for Illustrator, Inkscape, Keynote, PowerPoint, or `svg2pdf` → Overleaf/LaTeX), plus crisp 2× high-DPI `.png`.
+- **100% `.excalidraw` compatible**: Save and reopen `.excalidraw` scenes losslessly — including legacy vanilla Excalidraw files.
+
+---
+
+## Key Features
+
+### 1. Crisp Academic Vector Engine
+
+- Zero-roughness (`roughness = 0`) single-pass continuous vector paths (`continuousPath` opt-in in `@excalidraw/sloppy`, preserving upstream roughjs 4.6.4 parity by default).
+- Mathematically circular cubic Bézier rounded corners (`DEFAULT_ADAPTIVE_RADIUS = 10`) and seamless dashed/dotted borders around corners.
+- Sleek filled-triangle arrowheads (`11px / 22°`), calibrated stroke widths (`1 / 1.75 / 3 / 6`), and `stroke-linejoin="round"` in SVG exports.
+
+### 2. Offline Academic Typography + Bold / SemiBold / Italic
+
+- Bundled offline `.woff2` subsets (Latin, Latin-Ext, Greek, Extra — including `✓`, `✗`, `→`, Greek letters, and math operators):
+  - **Inter** (default, Regular / SemiBold / Bold + Italic)
+  - **Source Serif 4** (Regular / Bold + Italic)
+  - **JetBrains Mono** (Regular / Bold + Italic)
+- Toggle **Bold** (`Ctrl/Cmd + B`), **SemiBold**, and **Italic** (`Ctrl/Cmd + I`) from the properties panel or directly inside the text editor.
+- Container labels automatically inherit their container's accent stroke color.
+- SVG exports embed only the subsetted font weights/styles actually used in the figure.
+
+### 3. Curated Academic Palette & One-Click Semantic Presets
+
+- Calibrated low-saturation paper palette: **Slate**, **Academic Blue**, **Forest Green**, **Royal Purple**, **Muted Crimson**, **Warm Ochre**, and **Clean White**.
+- Seven one-click **Academic theme** chips at the top of the properties panel simultaneously style a shape's stroke, solid fill, and bound label color.
+
+### 4. Offline Pure-Vector LaTeX Formulas
 
 <p align="center">
-  <a href="https://github.com/excalidraw/excalidraw/blob/master/LICENSE">
-    <img alt="Excalidraw is released under the MIT license." src="https://img.shields.io/badge/license-MIT-blue.svg"  /></a>
-  <a href="https://www.npmjs.com/package/@excalidraw/excalidraw">
-    <img alt="npm downloads/month" src="https://img.shields.io/npm/dm/@excalidraw/excalidraw"  /></a>
-  <a href="https://plus.excalidraw.com/docs/sdk/contributing">
-    <img alt="PRs welcome!" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat"  /></a>
-  <a href="https://discord.gg/UexuTaE">
-    <img alt="Chat on Discord" src="https://img.shields.io/discord/723672430744174682?color=738ad6&label=Chat%20on%20Discord&logo=discord&logoColor=ffffff&widget=false"/></a>
-  <a href="https://deepwiki.com/excalidraw/excalidraw">
-    <img alt="Ask DeepWiki" src="https://deepwiki.com/badge.svg" /></a>
-  <a href="https://twitter.com/excalidraw">
-    <img alt="Follow Excalidraw on Twitter" src="https://img.shields.io/twitter/follow/excalidraw.svg?label=follow+@excalidraw&style=social&logo=twitter"/></a>
+  <img alt="ResearchDraw offline LaTeX formula editor with live preview" src=".github/assets/researchdraw-latex.png" width="85%">
 </p>
 
-An open source virtual whiteboard with a hand-drawn style, collaborative and end-to-end encrypted. Sketch diagrams, wireframes or whatever you like at [excalidraw.com](https://excalidraw.com), or embed the editor in your own app with the [`@excalidraw/excalidraw`](https://www.npmjs.com/package/@excalidraw/excalidraw) React component.
+- **Formula Editor (`Σ` toolbar button or `Ctrl/Cmd + Shift + M`)**: Powered by a locally bundled, lazy-loaded MathJax 3 `tex-svg-full` engine (zero CDN dependency, zero initial load overhead) with live SVG preview, academic snippet chips (`Loss`, `Attention`, `KL Div`, `Gradient`, `Sum`, `Argmin`, `Matrix`, `Aligned`), color swatches, size presets (`S / M / L / XL`), and Display/Inline mode.
+- **Direct `$...$` / `$$...$$` in Text tool**: Type standalone `$D_{\mathrm{KL}}(q_\phi \| p_\theta) \le \varepsilon$` or `$$...$$` with the normal Text tool (`T`) and exit editing to seamlessly convert it into an editable vector formula (normal currency text like `$5 and $10` is left untouched).
+- **Double-click to edit & quick recolor**: Double-click any formula on the canvas to reopen the editor with its original TeX source; recolor directly from the properties panel; automatic dark mode inversion.
+- **Native vector SVG export**: Exported `.svg` files inline MathJax `<path>` glyphs directly with element-scoped IDs (no nested `data:image/svg+xml` wrappers), ensuring sharp rendering across Overleaf, Illustrator, Inkscape, and Keynote.
 
-## Features
+### 5. Preloaded Academic Kit Library & Sample Paper Figure
 
-The Excalidraw editor (npm package) supports:
+- **15 drag-and-drop Academic Kit components** preloaded in the right sidebar: Database Cylinder, Dimension Span Arrow, semantic Goal Nodes, Code Diff Pill, Rubric Card, Paper Section Card, Dashed Subsystem Box, Commit Node, Grouping Bracket, Verification Checklist, Legend Bar, and Transformer Module.
+- **One-click Sample Paper Figure**: Open the main menu → **Load sample paper figure** to inspect a complete 3-panel research architecture figure.
 
-- 💯 **Free and open source**: MIT licensed.
-- 🎨 **Infinite canvas**: zoom and pan without running out of room, with a minimap to find your way around.
-- ✍️ **Hand-drawn style**: shapes, arrows and text that look sketched, with a choice of fonts, in light or dark mode.
-- ⚒️ **Wide range of tools**: rectangle, diamond, ellipse, arrow, line, free-draw, text, sticky notes, frames, web embeds, laser pointer, eraser and more.
-- ➡️ **Arrows that follow your shapes**: arrow binding, labeled arrows and elbow arrows.
-- 🔀 **Flowcharts from the keyboard**: Ctrl/Cmd+arrow keys add the next node, Alt+arrow keys move between nodes.
-- 🧜 **Mermaid diagrams**: paste a Mermaid definition and get shapes you can keep editing, with [Mermaid to Excalidraw](https://github.com/excalidraw/mermaid-to-excalidraw).
-- 📊 **Charts**: paste spreadsheet data and get a bar, line or radar chart.
-- 📷 **Images and shape libraries**: drop in images and crop them, and reuse shapes from [public libraries](https://libraries.excalidraw.com) or your own.
-- 🔍 **Command palette and search**: run any action, or find text in the scene, from the keyboard.
-- 🖼️ **Export to PNG, SVG and clipboard**: or save the drawing as an `.excalidraw` JSON file, an open format.
-- 🌐 **Localization (i18n)**: translated by the community.
-- 🏗️ **Customizable**: props, an imperative API and UI you can extend when you embed it.
+---
 
-## Excalidraw.com
+## Quick Start
 
-The app hosted at [excalidraw.com](https://excalidraw.com) is a minimal showcase of what you can build with Excalidraw. Its [source code](https://github.com/excalidraw/excalidraw/tree/master/excalidraw-app) is part of this repository as well, and the app features:
+### Prerequisites
 
-- 📡 **PWA support**: works offline.
-- 🤼 **Real-time collaboration**: draw together in the same scene.
-- 🔒 **End-to-end encryption**: the server can't read what you draw.
-- 💾 **Local-first**: autosaves to the browser.
-- 🔗 **Shareable links**: export to a read-only link you can share with others.
-- ✨ **Generative AI**: text to diagram and wireframe to code.
+- Node.js `>= 22.13.0`
+- `pnpm` `>= 11.0.0`
 
-We'll be adding these features as drop-in plugins for the npm package in the future.
-
-## Quick start
-
-**Note:** the following instructions are for installing the Excalidraw [npm package](https://www.npmjs.com/package/@excalidraw/excalidraw) when integrating Excalidraw into your own app. To run the repository locally for development, please refer to our [Development Guide](https://plus.excalidraw.com/docs/sdk/development).
-
-Use `npm`, `yarn` or `pnpm` to install the package.
+### Install & Run
 
 ```bash
-npm install react react-dom @excalidraw/excalidraw
-# or
-yarn add react react-dom @excalidraw/excalidraw
-# or
-pnpm add react react-dom @excalidraw/excalidraw
+git clone https://github.com/ZHYsfl/researchdraw.git
+cd researchdraw
+pnpm install
+pnpm build
 ```
 
-To try unreleased changes, use `@excalidraw/excalidraw@next`.
+### One-Command Global Launcher (`researchdraw`)
 
-```tsx
-import { Excalidraw } from "@excalidraw/excalidraw";
-import "@excalidraw/excalidraw/index.css";
-
-export default function App() {
-  return (
-    <div style={{ height: "100vh" }}>
-      <Excalidraw />
-    </div>
-  );
-}
-```
-
-Excalidraw fills its parent, so the parent needs a height. See [installation](https://plus.excalidraw.com/docs/sdk/excalidraw/installation) and [integration](https://plus.excalidraw.com/docs/sdk/excalidraw/integration) for Next.js and other setups.
-
-## Excalidraw+
-
-[Excalidraw+](https://plus.excalidraw.com) is the hosted workspace for teams, built on this editor. Using it also supports the open source project. On top of everything above, you get:
-
-- ☁️ **Unlimited scenes, saved to the cloud**: organized in collections, with a dashboard to find them again.
-- 👥 **Team workspaces**: access management, sharing with edit or view rights, read-only links and embeds.
-- 💬 **Comments, voice hangouts and screensharing**: discuss a scene where you draw it.
-- 🎞️ **Presentations**: turn frames into slides, present them live and export them to PDF or PPTX.
-- ✨ **More AI**: 100 requests a day for text to diagram and wireframe to code, or bring your own key.
-- 🤖 **MCP server and REST API**: let AI agents and scripts read and edit your scenes. See the [MCP](https://plus.excalidraw.com/docs/mcp) and [API](https://plus.excalidraw.com/docs/api) docs.
-- 🔌 **Integrations**: bring your scenes into the tools your team already works in.
-- 🏢 **Enterprise ready**: SSO (SAML or OIDC), admin controls for sharing and AI, and audit logs.
-- 🔐 **Security**: two-factor authentication that admins can require of every member, encryption at rest and in transit, daily backups and SOC 2 Type 2. See [security and compliance](https://plus.excalidraw.com/security-and-compliance).
-
-**[Try Excalidraw+ free for 14 days](https://plus.excalidraw.com)** · [Pricing](https://plus.excalidraw.com/pricing)
-
-## Excalidraw CLI
-
-The [Excalidraw CLI](https://github.com/excalidraw/cli) brings Excalidraw to your terminal, scripts and AI agents. It renders drawings and converts Mermaid diagrams on your computer, free and without an account:
+Symlink the included launcher script into a directory on your `PATH` (for example `~/.local/bin`):
 
 ```bash
-npx @excalidraw/cli render drawing.excalidraw --out drawing.png
-npx @excalidraw/cli mermaid flow.mmd --out flow.excalidraw
+chmod +x ./scripts/researchdraw-cli.mjs
+ln -sf "$(pwd)/scripts/researchdraw-cli.mjs" ~/.local/bin/researchdraw
 ```
 
-Log in to Excalidraw+ and it manages your workspace too: scenes, collections, share links and presentations. `excalidraw mcp` gives AI agents the Excalidraw+ drawing tools through the same login. See the [CLI docs](https://plus.excalidraw.com/docs/cli).
+Then run `researchdraw` from anywhere:
 
-## Documentation
+```bash
+researchdraw              # Serve production build at http://localhost:3173/
+researchdraw -o           # Serve and open in default browser
+researchdraw -p 8080      # Use a custom port (or set RESEARCHDRAW_PORT)
+researchdraw --build      # Rebuild production bundle before serving
+researchdraw --dev        # Start Vite dev server with hot reload
+researchdraw --help       # Show all options
+```
 
-📚 **[plus.excalidraw.com/docs/sdk](https://plus.excalidraw.com/docs/sdk)**
+---
 
-- [Installation](https://plus.excalidraw.com/docs/sdk/excalidraw/installation) and [integration](https://plus.excalidraw.com/docs/sdk/excalidraw/integration)
-- [API: props, methods and utilities](https://plus.excalidraw.com/docs/sdk/excalidraw/api)
-- [Customizing styles](https://plus.excalidraw.com/docs/sdk/excalidraw/customizing-styles)
-- [FAQ](https://plus.excalidraw.com/docs/sdk/excalidraw/faq)
-- [Self-hosting the open source editor](https://plus.excalidraw.com/docs/self-hosting/excalidraw-open-source-selfhosting)
-- [Development](https://plus.excalidraw.com/docs/sdk/development) and [the codebase](https://plus.excalidraw.com/docs/sdk/codebase/json-schema)
+## Useful Shortcuts
 
-## Contributing
+| Action                                   | Shortcut               |
+| ---------------------------------------- | ---------------------- |
+| Insert / Edit LaTeX formula              | `Ctrl/Cmd + Shift + M` |
+| Toggle Bold text                         | `Ctrl/Cmd + B`         |
+| Toggle Italic text                       | `Ctrl/Cmd + I`         |
+| Text tool (supports `$...$` / `$$...$$`) | `T` or `8`             |
+| Export SVG / PNG                         | `Ctrl/Cmd + Shift + E` |
+| Save `.excalidraw`                       | `Ctrl/Cmd + S`         |
+| Open `.excalidraw`                       | `Ctrl/Cmd + O`         |
+| Toggle Dark Mode                         | `Alt + Shift + D`      |
+| Command Palette                          | `Ctrl/Cmd + /`         |
 
-- Missing something or found a bug? [Report here](https://github.com/excalidraw/excalidraw/issues).
-- Want to contribute? Check out our [contribution guide](https://plus.excalidraw.com/docs/sdk/contributing) or let us know on [Discord](https://discord.gg/UexuTaE).
-- Want to help with translations? See the [translation guide](https://plus.excalidraw.com/docs/sdk/contributing#translating).
+---
 
-## Integrations
+## Development
 
-- [npm package](https://www.npmjs.com/package/@excalidraw/excalidraw)
-- [Excalidraw CLI](https://github.com/excalidraw/cli)
-- [Mermaid to Excalidraw](https://github.com/excalidraw/mermaid-to-excalidraw)
-- [Excalidraw MCP](https://github.com/excalidraw/excalidraw-mcp)
-- [VScode extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
+```bash
+pnpm start                # Start Vite dev server
+pnpm build                # Build production & PWA bundle (excalidraw-app/build)
+pnpm test:typecheck       # Run TypeScript type checking across all packages
+pnpm exec vitest run packages/excalidraw/tests/researchdraw.test.tsx
+```
 
-## Who's integrating Excalidraw
+---
 
-[Google Cloud](https://googlecloudcheatsheet.withgoogle.com/architecture) • [Meta](https://meta.com/) • [CodeSandbox](https://codesandbox.io/) • [Obsidian Excalidraw](https://github.com/zsviczian/obsidian-excalidraw-plugin) • [Replit](https://replit.com/) • [Slite](https://slite.com/) • [Notion](https://notion.so/) • [HackerRank](https://www.hackerrank.com/) • and many others
+## License & Attribution
 
-## Sponsors & support
+ResearchDraw is released under the **MIT License** — see [LICENSE](./LICENSE) for the full text.
 
-If you like the project, you can become a sponsor at [Open Collective](https://opencollective.com/excalidraw) or use [Excalidraw+](https://plus.excalidraw.com/).
+### Upstream & Third-Party Credits
 
-## Thank you for supporting Excalidraw
-
-[<img src="https://opencollective.com/excalidraw/tiers/sponsors/0/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/0/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/1/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/1/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/2/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/2/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/3/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/3/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/4/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/4/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/5/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/5/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/6/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/6/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/7/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/7/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/8/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/8/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/9/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/9/website) [<img src="https://opencollective.com/excalidraw/tiers/sponsors/10/avatar.svg?avatarHeight=120"/>](https://opencollective.com/excalidraw/tiers/sponsors/10/website)
-
-<a href="https://opencollective.com/excalidraw#category-CONTRIBUTE" target="_blank"><img src="https://opencollective.com/excalidraw/tiers/backers.svg?avatarHeight=32"/></a>
-
-Last but not least, we're thankful to these companies for offering their services for free:
-
-[![Vercel](./.github/assets/vercel.svg)](https://vercel.com) [![Sentry](./.github/assets/sentry.svg)](https://sentry.io) [![Crowdin](./.github/assets/crowdin.svg)](https://crowdin.com)
+- **[Excalidraw](https://github.com/excalidraw/excalidraw)** — Copyright (c) 2020 Excalidraw, licensed under the [MIT License](https://github.com/excalidraw/excalidraw/blob/master/LICENSE). ResearchDraw is a derivative project built directly on Excalidraw's architecture, canvas engine, and UI.
+- **[MathJax](https://github.com/mathjax/MathJax)** (`public/mathjax/tex-svg-full.js`) — Licensed under the [Apache License 2.0](https://github.com/mathjax/MathJax/blob/master/LICENSE).
+- **[Inter](https://github.com/rsms/inter)**, **[Source Serif 4](https://github.com/adobe-fonts/source-serif)**, and **[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)** (via [@fontsource](https://fontsource.org/)) — Licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/).

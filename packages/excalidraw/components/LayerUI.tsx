@@ -76,6 +76,7 @@ import { ImageExportDialog } from "./ImageExportDialog";
 import { PngExportProvider } from "./PngExportButton";
 import { Island } from "./Island";
 import { JSONExportDialog } from "./JSONExportDialog";
+import { LatexDialog } from "./LatexDialog";
 import { LaserPointerButton } from "./LaserPointerButton";
 import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
@@ -918,6 +919,19 @@ const LayerUI = ({
         <PasteChartDialog
           data={appState.openDialog.data}
           rawText={appState.openDialog.rawText}
+          onClose={() =>
+            setAppState({
+              openDialog: null,
+            })
+          }
+        />
+      )}
+      {defaultUIEnabled && appState.openDialog?.name === "latex" && (
+        <LatexDialog
+          app={app}
+          appState={appState}
+          elementId={appState.openDialog.elementId}
+          initialTex={appState.openDialog.initialTex}
           onClose={() =>
             setAppState({
               openDialog: null,

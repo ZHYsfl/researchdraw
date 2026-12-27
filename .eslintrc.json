@@ -1,5 +1,6 @@
 {
   "extends": ["@excalidraw/eslint-config", "react-app"],
+  "ignorePatterns": ["**/mathjax/**"],
   "rules": {
     "import/order": [
       "warn",

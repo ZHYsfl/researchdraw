@@ -192,24 +192,83 @@ export const DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX = 1;
 
 export const COLOR_PALETTE = {
   transparent: "transparent",
-  black: "#1e1e1e",
+  black: "#1a202b",
   white: "#ffffff",
-  // open-color from https://github.com/yeun/open-color/blob/master/open-color.js
-  // corresponds to indexes [0,2,4,6,8] (weights: 50, 200, 400, 600, 800)
-  gray: ["#f8f9fa", "#e9ecef", "#ced4da", "#868e96", "#343a40"],
-  red: ["#fff5f5", "#ffc9c9", "#ff8787", "#fa5252", "#e03131"],
-  pink: ["#fff0f6", "#fcc2d7", "#f783ac", "#e64980", "#c2255c"],
-  grape: ["#f8f0fc", "#eebefa", "#da77f2", "#be4bdb", "#9c36b5"],
-  violet: ["#f3f0ff", "#d0bfff", "#9775fa", "#7950f2", "#6741d9"],
-  blue: ["#e7f5ff", "#a5d8ff", "#4dabf7", "#228be6", "#1971c2"],
-  cyan: ["#e3fafc", "#99e9f2", "#3bc9db", "#15aabf", "#0c8599"],
-  teal: ["#e6fcf5", "#96f2d7", "#38d9a9", "#12b886", "#099268"],
-  green: ["#ebfbee", "#b2f2bb", "#69db7c", "#40c057", "#2f9e44"],
-  yellow: ["#fff9db", "#ffec99", "#ffd43b", "#fab005", "#f08c00"],
-  orange: ["#fff4e6", "#ffd8a8", "#ffa94d", "#fd7e14", "#e8590c"],
-  // radix bronze shades [3,5,7,9,11]
-  bronze: ["#f8f1ee", "#eaddd7", "#d2bab0", "#a18072", "#846358"],
+  // Curated publication-grade academic color palette:
+  // [0: whisper tint, 1: paper pastel fill, 2: soft accent fill, 3: mid border, 4: deep academic ink]
+  gray: ["#f7fafc", "#ebf1f7", "#d8e1ec", "#64748b", "#2d3748"],
+  red: ["#fdf3f3", "#f7e7e7", "#eccaca", "#a64d4d", "#8c2f2f"],
+  pink: ["#fdf2f5", "#f8e2e9", "#ecc2cf", "#a84a68", "#85304b"],
+  grape: ["#f9f1f7", "#f1e2ee", "#dfc2d8", "#8f4a7e", "#6e325f"],
+  violet: ["#f6f2fb", "#ece4f5", "#d7c8ea", "#6e5299", "#5b3d8a"],
+  blue: ["#f3f7fc", "#e3ecf5", "#c8dcf0", "#4a6fa5", "#2a5b8b"],
+  cyan: ["#f0f9fc", "#dff0f6", "#bce0ec", "#2f7d99", "#1d5c73"],
+  teal: ["#eff8f6", "#ddeee9", "#b7ddd3", "#2d7d6e", "#1c5e52"],
+  green: ["#f1f8f3", "#e2efe6", "#c4e1cd", "#448059", "#2e7d32"],
+  yellow: ["#fefbf0", "#fbf1d8", "#f4dfa8", "#b57c16", "#8a5a08"],
+  orange: ["#fcf7f2", "#f6eadf", "#e8cfba", "#b06522", "#8b4512"],
+  bronze: ["#f9f5f2", "#efe6df", "#dcd0c5", "#8a5a3a", "#6b3f22"],
 } as const;
+
+export interface AcademicStylePreset {
+  id: string;
+  label: string;
+  strokeColor: string;
+  backgroundColor: string;
+  textColor: string;
+}
+
+export const ACADEMIC_STYLE_PRESETS: readonly AcademicStylePreset[] = [
+  {
+    id: "slate",
+    label: "Slate",
+    strokeColor: COLOR_PALETTE.gray[4],
+    backgroundColor: COLOR_PALETTE.gray[1],
+    textColor: COLOR_PALETTE.black,
+  },
+  {
+    id: "blue",
+    label: "Blue",
+    strokeColor: COLOR_PALETTE.blue[4],
+    backgroundColor: COLOR_PALETTE.blue[1],
+    textColor: COLOR_PALETTE.blue[4],
+  },
+  {
+    id: "green",
+    label: "Green",
+    strokeColor: COLOR_PALETTE.green[3],
+    backgroundColor: COLOR_PALETTE.green[1],
+    textColor: COLOR_PALETTE.green[4],
+  },
+  {
+    id: "purple",
+    label: "Purple",
+    strokeColor: COLOR_PALETTE.violet[3],
+    backgroundColor: COLOR_PALETTE.violet[1],
+    textColor: COLOR_PALETTE.violet[4],
+  },
+  {
+    id: "crimson",
+    label: "Crimson",
+    strokeColor: COLOR_PALETTE.red[3],
+    backgroundColor: COLOR_PALETTE.red[1],
+    textColor: COLOR_PALETTE.red[4],
+  },
+  {
+    id: "ochre",
+    label: "Ochre",
+    strokeColor: COLOR_PALETTE.orange[4],
+    backgroundColor: COLOR_PALETTE.orange[1],
+    textColor: COLOR_PALETTE.orange[4],
+  },
+  {
+    id: "card",
+    label: "Paper Card",
+    strokeColor: COLOR_PALETTE.gray[4],
+    backgroundColor: COLOR_PALETTE.white,
+    textColor: COLOR_PALETTE.black,
+  },
+] as const;
 
 export type ColorPalette = typeof COLOR_PALETTE;
 export type ColorPickerColor = keyof typeof COLOR_PALETTE;
@@ -237,20 +296,20 @@ export const COLOR_TOP_PICKS_SLOTS = 5;
 
 // ORDER matters for positioning in quick picker
 export const DEFAULT_ELEMENT_STROKE_PICKS = [
-  COLOR_PALETTE.black,
-  COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
-  COLOR_PALETTE.green[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+  COLOR_PALETTE.gray[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
   COLOR_PALETTE.blue[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
-  COLOR_PALETTE.yellow[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+  COLOR_PALETTE.green[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+  COLOR_PALETTE.violet[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
+  COLOR_PALETTE.red[DEFAULT_ELEMENT_STROKE_COLOR_INDEX],
 ] as ColorTuple;
 
 // ORDER matters for positioning in quick picker
 export const DEFAULT_ELEMENT_BACKGROUND_PICKS = [
   COLOR_PALETTE.transparent,
-  COLOR_PALETTE.red[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.gray[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
   COLOR_PALETTE.blue[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.yellow[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.violet[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
 ] as ColorTuple;
 
 // ORDER matters for positioning in quick picker.
@@ -258,10 +317,10 @@ export const DEFAULT_ELEMENT_BACKGROUND_PICKS = [
 // bucket tool) swapped for white.
 export const BUCKET_FILL_BACKGROUND_PICKS = [
   COLOR_PALETTE.white,
-  COLOR_PALETTE.red[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.gray[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
   COLOR_PALETTE.blue[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
-  COLOR_PALETTE.yellow[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.green[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
+  COLOR_PALETTE.violet[DEFAULT_ELEMENT_BACKGROUND_COLOR_INDEX],
 ] as ColorTuple;
 
 // sticky notes are their own color domain (own defaults, own picks)

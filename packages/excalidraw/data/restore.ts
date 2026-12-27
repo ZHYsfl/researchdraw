@@ -269,10 +269,21 @@ const restoreStrokeVariability = (
     : defaultValue;
 };
 
+const LEGACY_STROKE_WIDTH_MAP: Record<number, StrokeWidthKey> = {
+  1: "thin",
+  2: "medium",
+  4: "bold",
+};
+
 const getStrokeWidthKey = (strokeWidth: unknown): StrokeWidthKey | null => {
-  return isFiniteNumber(strokeWidth)
-    ? STROKE_WIDTH_KEYS.find((key) => STROKE_WIDTH[key] === strokeWidth) ?? null
-    : null;
+  if (!isFiniteNumber(strokeWidth)) {
+    return null;
+  }
+  return (
+    STROKE_WIDTH_KEYS.find((key) => STROKE_WIDTH[key] === strokeWidth) ??
+    LEGACY_STROKE_WIDTH_MAP[strokeWidth] ??
+    null
+  );
 };
 
 const restoreFreedrawStrokeOptions = (
@@ -613,6 +624,13 @@ export const restoreElement = (
       element = restoreElementWithProperties(element, {
         fontSize,
         fontFamily,
+        ...(element.fontWeight &&
+        (element.fontWeight === "semibold" || element.fontWeight === "bold")
+          ? { fontWeight: element.fontWeight }
+          : {}),
+        ...(element.fontStyle === "italic"
+          ? { fontStyle: element.fontStyle }
+          : {}),
         text,
         textAlign: element.textAlign || DEFAULT_TEXT_ALIGN,
         verticalAlign: element.verticalAlign || DEFAULT_VERTICAL_ALIGN,

@@ -10,6 +10,7 @@ import {
   getFontString,
   getGridPoint,
   getLineHeight,
+  isTransparent,
   KEYS,
   sceneCoordsToViewportCoords,
   viewportCoordsToSceneCoords,
@@ -52,11 +53,14 @@ import {
   isValidTextContainer,
   makeNextSelectedElementIds,
   newElementWith,
+  newImageElement,
   newTextElement,
   refreshTextDimensions,
+  syncMovedIndices,
   transformElements,
   updateBoundElements,
 } from "@excalidraw/element";
+import { CaptureUpdateAction } from "@excalidraw/history";
 
 import type { ArrowEndpoint } from "@excalidraw/element";
 import type {
@@ -68,6 +72,11 @@ import type {
 } from "@excalidraw/element/types";
 
 import { actionTextAutoResize } from "../actions/actionTextAutoResize";
+import {
+  LATEX_CUSTOM_DATA_KEY,
+  extractStandaloneLatex,
+  renderLatexToSvg,
+} from "../latex/latexToSvg";
 import { withBatchedUpdates } from "../reactUtils";
 import { SnapCache, snapResizingElements } from "../snapping";
 import {
@@ -400,6 +409,95 @@ export class AppText {
           this.app.fonts.repairTextOnFontLoad([element], {
             keepLineHeight: true,
           });
+
+          // If user typed standalone LaTeX `$...$` or `$$...$$` in an unbound
+          // text element, seamlessly upgrade it into an editable vector LaTeX
+          // formula while keeping its position, color, and size.
+          if (!element.containerId) {
+            const latexMatch = extractStandaloneLatex(nextOriginalText);
+            if (latexMatch) {
+              const targetTextId = element.id;
+              const expectedText = nextOriginalText;
+              const latexColor = !isTransparent(element.strokeColor)
+                ? element.strokeColor
+                : "#1a202b";
+              const latexFontSize = Math.max(12, Math.round(element.fontSize));
+              renderLatexToSvg({
+                tex: latexMatch.tex,
+                color: latexColor,
+                fontSize: latexFontSize,
+                displayMode: latexMatch.displayMode,
+                ownerDocument: this.app.ownerDocument,
+                ownerWindow: this.app.ownerWindow,
+              })
+                .then((rendered) => {
+                  const latestText =
+                    this.app.scene.getNonDeletedElement(targetTextId);
+                  if (
+                    !latestText ||
+                    !isTextElement(latestText) ||
+                    latestText.originalText !== expectedText
+                  ) {
+                    return;
+                  }
+                  const latexEl = newImageElement({
+                    type: "image",
+                    fileId: rendered.fileId,
+                    status: "saved",
+                    x: latestText.x,
+                    y: latestText.y,
+                    width: rendered.width,
+                    height: rendered.height,
+                    angle: latestText.angle,
+                    strokeColor: latexColor,
+                    backgroundColor: "transparent",
+                    fillStyle: "solid",
+                    strokeWidth: 1,
+                    strokeStyle: "solid",
+                    roughness: 0,
+                    roundness: null,
+                    opacity: latestText.opacity,
+                    groupIds: [...latestText.groupIds],
+                    frameId: latestText.frameId,
+                    locked: latestText.locked,
+                    customData: {
+                      [LATEX_CUSTOM_DATA_KEY]: {
+                        tex: latexMatch.tex,
+                        color: latexColor,
+                        fontSize: latexFontSize,
+                        displayMode: latexMatch.displayMode,
+                      },
+                    },
+                  });
+
+                  this.app.addFiles([rendered.fileData]);
+                  const allElements =
+                    this.app.scene.getElementsIncludingDeleted();
+                  const replaced = allElements.map((el) =>
+                    el.id === targetTextId ? latexEl : el,
+                  );
+                  const nextElements = syncMovedIndices(
+                    replaced,
+                    new Map([[latexEl.id, latexEl]]),
+                  );
+                  const wasSelected = Boolean(
+                    this.app.state.selectedElementIds[targetTextId],
+                  );
+                  this.app.syncActionResult({
+                    elements: nextElements,
+                    appState: wasSelected
+                      ? {
+                          selectedElementIds: { [latexEl.id]: true },
+                        }
+                      : undefined,
+                    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+                  });
+                })
+                .catch(() => {
+                  // On invalid TeX syntax, keep the user's raw text intact
+                });
+            }
+          }
         }
 
         flushSync(() => {
@@ -998,6 +1096,8 @@ export class AppText {
     const lineHeight =
       existingTextElement?.lineHeight || getLineHeight(fontFamily);
     const fontSize = this.app.state.currentItemFontSize;
+    const fontWeight = this.app.state.currentItemFontWeight;
+    const fontStyle = this.app.state.currentItemFontStyle;
 
     if (
       !existingTextElement &&
@@ -1009,6 +1109,8 @@ export class AppText {
       const fontString = {
         fontSize,
         fontFamily,
+        fontWeight,
+        fontStyle,
       };
       const minWidth = getApproxMinLineWidth(
         getFontString(fontString),
@@ -1078,9 +1180,11 @@ export class AppText {
       newTextElement({
         x: newTextElementPosition.x,
         y: newTextElementPosition.y,
-        // a note's stroke color is its text color: the label inherits it
+        // Match bound container or arrow stroke color naturally (as in academic figures)
         strokeColor:
-          shouldBindToContainer && isStickyNoteElement(container)
+          shouldBindToContainer &&
+          container &&
+          container.strokeColor !== "transparent"
             ? container.strokeColor
             : this.app.state.currentItemStrokeColor,
         backgroundColor: this.app.state.currentItemBackgroundColor,
@@ -1096,6 +1200,8 @@ export class AppText {
             ? fontSize
             : null,
         fontFamily,
+        fontWeight,
+        fontStyle,
         textAlign:
           arrowEndpointBinding?.textAlign ??
           (parentCenterPosition

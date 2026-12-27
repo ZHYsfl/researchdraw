@@ -3,6 +3,8 @@ import type {
   throttleRAF,
   EditorInterface,
   FontFamily,
+  FontStyle,
+  FontWeight,
 } from "@excalidraw/common";
 
 import type {
@@ -398,6 +400,8 @@ export interface AppState extends ElementsState {
   currentItemStrokeVariability: StrokeVariability;
   currentItemFontFamily: FontFamily;
   currentItemFontSize: number;
+  currentItemFontWeight: FontWeight;
+  currentItemFontStyle: FontStyle;
   currentItemTextAlign: TextAlign;
   currentHoveredFontFamily: FontFamily | null;
   currentItemArrowType: ArrowType;
@@ -427,7 +431,12 @@ export interface AppState extends ElementsState {
     | { name: "commandPalette" }
     | { name: "settings" }
     | { name: "elementLinkSelector"; sourceElementId: ExcalidrawElement["id"] }
-    | { name: "charts"; data: Spreadsheet; rawText: string };
+    | { name: "charts"; data: Spreadsheet; rawText: string }
+    | {
+        name: "latex";
+        elementId?: ExcalidrawElement["id"];
+        initialTex?: string;
+      };
   /**
    * Reflects user preference for whether the default sidebar should be docked.
    *

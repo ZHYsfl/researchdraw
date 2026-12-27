@@ -75,6 +75,8 @@ import {
   isTextAutoResizeShortcut,
 } from "../actions/actionTextAutoResize";
 import {
+  actionChangeFontStyle,
+  actionChangeFontWeight,
   actionDecreaseFontSize,
   actionIncreaseFontSize,
 } from "../actions/actionProperties";
@@ -987,6 +989,26 @@ export const textWysiwyg = ({
       app.actionManager.executeAction(actionDecreaseFontSize);
     } else if (actionIncreaseFontSize.keyTest(event)) {
       app.actionManager.executeAction(actionIncreaseFontSize);
+    } else if (
+      actionChangeFontWeight.keyTest?.(
+        event,
+        app.state,
+        app.scene.getElementsIncludingDeleted(),
+        app,
+      )
+    ) {
+      event.preventDefault();
+      app.actionManager.executeAction(actionChangeFontWeight, "keyboard");
+    } else if (
+      actionChangeFontStyle.keyTest?.(
+        event,
+        app.state,
+        app.scene.getElementsIncludingDeleted(),
+        app,
+      )
+    ) {
+      event.preventDefault();
+      app.actionManager.executeAction(actionChangeFontStyle, "keyboard");
     } else if (event.key === KEYS.ESCAPE) {
       event.preventDefault();
       submittedViaKeyboard = true;

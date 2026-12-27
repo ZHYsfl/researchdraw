@@ -1747,6 +1747,101 @@ export const codeIcon = createIcon(
 
 export const FontFamilyCodeIcon = codeIcon;
 
+export const LatexIcon = createIcon(
+  <g
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M18 7v-2h-12l6 7l-6 7h12v-2" />
+  </g>,
+  tablerIconProps,
+);
+
+export const FontFamilySerifIcon = createIcon(
+  <g
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M5 6h14" />
+    <path d="M5 6v2" />
+    <path d="M19 6v2" />
+    <path d="M12 6v13" />
+    <path d="M9 19h6" />
+  </g>,
+  tablerIconProps,
+);
+
+export const FontWeightRegularIcon = createIcon(
+  <g fill="currentColor" stroke="none">
+    <text
+      x="12"
+      y="16.5"
+      textAnchor="middle"
+      fontSize="13.5"
+      fontWeight="400"
+      fontFamily="Inter, system-ui, sans-serif"
+    >
+      Aa
+    </text>
+  </g>,
+  tablerIconProps,
+);
+
+export const FontWeightSemiBoldIcon = createIcon(
+  <g fill="currentColor" stroke="none">
+    <text
+      x="12"
+      y="16.5"
+      textAnchor="middle"
+      fontSize="13.5"
+      fontWeight="600"
+      fontFamily="Inter, system-ui, sans-serif"
+    >
+      Aa
+    </text>
+  </g>,
+  tablerIconProps,
+);
+
+export const FontWeightBoldIcon = createIcon(
+  <g
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M7 5h6a3.5 3.5 0 0 1 0 7h-6z" />
+    <path d="M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7" />
+  </g>,
+  tablerIconProps,
+);
+
+export const FontStyleItalicIcon = createIcon(
+  <g
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    fill="none"
+  >
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <line x1="11" y1="5" x2="17" y2="5" />
+    <line x1="7" y1="19" x2="13" y2="19" />
+    <line x1="14" y1="5" x2="10" y2="19" />
+  </g>,
+  tablerIconProps,
+);
+
 export const TextAlignLeftIcon = createIcon(
   <g
     stroke="currentColor"

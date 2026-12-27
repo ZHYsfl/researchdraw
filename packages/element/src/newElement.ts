@@ -1,8 +1,10 @@
 import {
+  COLOR_PALETTE,
   DEFAULT_ELEMENT_PROPS,
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
   DEFAULT_TEXT_ALIGN,
+  DEFAULT_STICKY_NOTE_BG,
   DEFAULT_STICKY_NOTE_SIZE,
   STICKY_NOTE_MIN_SIZE,
   DEFAULT_VERTICAL_ALIGN,
@@ -15,7 +17,7 @@ import {
   getLineHeight,
 } from "@excalidraw/common";
 
-import type { FontFamily } from "@excalidraw/common";
+import type { FontFamily, FontStyle, FontWeight } from "@excalidraw/common";
 
 import type { Radians } from "@excalidraw/math";
 
@@ -247,7 +249,11 @@ export const newStickyNoteElement = (
     baseHeight?: number;
   } & ElementConstructorOpts,
 ): NonDeleted<ExcalidrawStickyNoteElement> => {
-  const base = _newElementBase<ExcalidrawStickyNoteElement>("stickynote", opts);
+  const base = _newElementBase<ExcalidrawStickyNoteElement>("stickynote", {
+    ...opts,
+    backgroundColor: opts.backgroundColor ?? DEFAULT_STICKY_NOTE_BG,
+    strokeColor: opts.strokeColor ?? COLOR_PALETTE.black,
+  });
 
   // no size inflation here (see `normalizeStickyNoteGeometry`)
   return normalizeStickyNoteStyle({
@@ -352,6 +358,8 @@ export const newTextElement = (
     originalText?: string;
     fontSize?: number;
     fontFamily?: FontFamily;
+    fontWeight?: FontWeight;
+    fontStyle?: FontStyle;
     textAlign?: TextAlign;
     verticalAlign?: VerticalAlign;
     containerId?: ExcalidrawTextContainer["id"] | null;
@@ -364,11 +372,13 @@ export const newTextElement = (
 ): NonDeleted<ExcalidrawTextElement> => {
   const fontFamily = opts.fontFamily || DEFAULT_FONT_FAMILY;
   const fontSize = opts.fontSize || DEFAULT_FONT_SIZE;
+  const fontWeight = opts.fontWeight;
+  const fontStyle = opts.fontStyle;
   const lineHeight = opts.lineHeight || getLineHeight(fontFamily);
   const text = normalizeText(opts.text);
   const metrics = measureText(
     text,
-    getFontString({ fontFamily, fontSize }),
+    getFontString({ fontFamily, fontSize, fontWeight, fontStyle }),
     lineHeight,
     opts.renderEnvironment,
   );
@@ -385,6 +395,8 @@ export const newTextElement = (
     fontSize,
     baseFontSize: opts.baseFontSize ?? null,
     fontFamily,
+    ...(fontWeight && fontWeight !== "normal" ? { fontWeight } : {}),
+    ...(fontStyle && fontStyle !== "normal" ? { fontStyle } : {}),
     textAlign,
     verticalAlign,
     x: opts.x - offsets.x,

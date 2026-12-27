@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Excalidraw Whiteboard</title>
+    <title>ResearchDraw — Publication-Grade Academic Diagrams</title>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no"
@@ -14,11 +14,11 @@
     <!-- Primary Meta Tags -->
     <meta
       name="title"
-      content="Free, collaborative whiteboard • Hand-drawn look & feel | Excalidraw"
+      content="ResearchDraw • Publication-grade academic diagrams with effortless speed"
     />
     <meta
       name="description"
-      content="Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them."
+      content="ResearchDraw is a fast, lightweight diagramming studio built on Excalidraw's UX for creating crisp NeurIPS/ICML/OSDI publication-grade academic figures."
     />
     <meta name="image" content="https://excalidraw.com/og-image-3.png" />
 
@@ -69,7 +69,9 @@
         }
 
         function getTheme() {
-          const theme = window.localStorage.getItem("excalidraw-theme");
+          const theme =
+            window.localStorage.getItem("researchdraw-theme") ||
+            window.localStorage.getItem("excalidraw-theme");
 
           if (theme && theme === "system") {
             return window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -210,7 +212,7 @@
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <header>
-      <h1 class="visually-hidden">Excalidraw</h1>
+      <h1 class="visually-hidden">ResearchDraw</h1>
     </header>
     <div id="root"></div>
     <script type="module" src="index.tsx"></script>
