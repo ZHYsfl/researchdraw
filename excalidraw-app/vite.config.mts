@@ -266,6 +266,7 @@ export default defineConfig(({ mode }) => {
             "404.html",
             "fonts.css",
             "**/locales/**",
+            "**/mathjax/**",
             "service-worker.js",
             "**/*.chunk-*.js",
             // CodeMirrorEditor can't be assigned a `.chunk` name via
@@ -376,10 +377,10 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 2.3 * 1024 ** 2, // 2.3MB
         },
         manifest: {
-          short_name: "Excalidraw",
-          name: "Excalidraw",
+          short_name: "ResearchDraw",
+          name: "ResearchDraw",
           description:
-            "Excalidraw is a whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
+            "Publication-grade academic diagramming built on Excalidraw — crisp vector shapes, academic typography, semantic presets, and offline LaTeX formulas.",
           icons: [
             {
               src: "android-chrome-192x192.png",

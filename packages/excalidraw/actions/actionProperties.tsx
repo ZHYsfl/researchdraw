@@ -3,8 +3,10 @@ import { pointFrom } from "@excalidraw/math";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  ACADEMIC_STYLE_PRESETS,
   BUCKET_FILL_BACKGROUND_PICKS,
   COLOR_PALETTE,
+  type AcademicStylePreset,
   DEFAULT_ELEMENT_BACKGROUND_COLOR_PALETTE,
   ARROW_TYPE,
   DEFAULT_FONT_FAMILY,
@@ -85,7 +87,7 @@ import {
   type CaptureUpdateActionType,
 } from "@excalidraw/history";
 
-import type { FontFamily } from "@excalidraw/common";
+import type { FontFamily, FontStyle, FontWeight } from "@excalidraw/common";
 
 import type { LocalPoint, Radians } from "@excalidraw/math";
 
@@ -96,6 +98,7 @@ import type {
   ExcalidrawElbowArrowElement,
   ExcalidrawElement,
   ExcalidrawFreeDrawElement,
+  ExcalidrawImageElement,
   ExcalidrawLinearElement,
   ExcalidrawTextElement,
   FixedPointBinding,
@@ -110,6 +113,7 @@ import type { ElementUpdate, Scene } from "@excalidraw/element";
 
 import { trackEvent } from "../analytics";
 import { RadioSelection } from "../components/RadioSelection";
+import { RadioButton } from "../components/RadioButton";
 import { IconButton } from "../components/IconButton";
 import { ColorPicker } from "../components/ColorPicker/ColorPicker";
 import { FontPicker } from "../components/FontPicker/FontPicker";
@@ -139,6 +143,11 @@ import {
   FontSizeMediumIcon,
   FontSizeLargeIcon,
   FontSizeExtraLargeIcon,
+  FontWeightRegularIcon,
+  FontWeightSemiBoldIcon,
+  FontWeightBoldIcon,
+  FontStyleItalicIcon,
+  LatexIcon,
   EdgeSharpIcon,
   EdgeRoundIcon,
   TextAlignLeftIcon,
@@ -175,6 +184,13 @@ import {
   withCaretPositionPreservation,
   restoreCaretPosition,
 } from "../hooks/useTextEditorFocus";
+import {
+  LATEX_COLORS,
+  LATEX_CUSTOM_DATA_KEY,
+  getLatexData,
+  isLatexElement,
+  renderLatexToSvg,
+} from "../latex/latexToSvg";
 
 import { getShortcutKey } from "../shortcut";
 
@@ -368,6 +384,112 @@ const changeFontSize = (
 };
 
 // -----------------------------------------------------------------------------
+
+export const actionApplyAcademicPreset = register<AcademicStylePreset>({
+  name: "applyAcademicPreset",
+  label: "labels.academicStyle",
+  trackEvent: false,
+  perform: (elements, appState, preset) => {
+    if (!preset) {
+      return {
+        appState,
+        captureUpdate: CaptureUpdateAction.EVENTUALLY,
+      };
+    }
+
+    const elementsMap = arrayToMap(elements);
+    const updatedElements = syncStickyNoteInk(
+      changeProperty(
+        elements,
+        appState,
+        (el) => {
+          if (isTextElement(el)) {
+            return newElementWith(el, {
+              strokeColor: preset.textColor,
+            });
+          }
+          const updates: Record<string, unknown> = {};
+          if (hasStrokeColor(el.type)) {
+            updates.strokeColor = preset.strokeColor;
+          }
+          if (hasFillStyle(el.type)) {
+            updates.backgroundColor = preset.backgroundColor;
+            updates.fillStyle = "solid";
+          }
+          return Object.keys(updates).length
+            ? newElementWith(el, updates as any)
+            : el;
+        },
+        true,
+      ),
+      elementsMap,
+    );
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemStrokeColor: preset.strokeColor,
+        currentItemBackgroundColor: preset.backgroundColor,
+        currentItemFillStyle: "solid",
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  PanelComponent: ({ elements, appState, updateData, app }) => {
+    const { stylesPanelMode } = getStylesPanelInfo(app);
+    const currentStroke = getFormValue(
+      elements,
+      app,
+      (element) => element.strokeColor,
+      true,
+      (hasSelection) =>
+        !hasSelection ? appState.currentItemStrokeColor : null,
+    );
+    const currentBg = getFormValue(
+      elements,
+      app,
+      (element) => element.backgroundColor,
+      (element) => hasFillStyle(element.type),
+      (hasSelection) =>
+        !hasSelection ? appState.currentItemBackgroundColor : null,
+    );
+
+    return (
+      <fieldset className="academic-presets-fieldset">
+        {stylesPanelMode === "full" && (
+          <legend>{t("labels.academicStyle")}</legend>
+        )}
+        <div className="academic-presets-strip">
+          {ACADEMIC_STYLE_PRESETS.map((preset) => {
+            const isActive =
+              currentStroke === preset.strokeColor &&
+              (currentBg === null || currentBg === preset.backgroundColor);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                title={preset.label}
+                aria-label={preset.label}
+                data-testid={`academic-preset-${preset.id}`}
+                className={
+                  isActive
+                    ? "academic-preset-chip active"
+                    : "academic-preset-chip"
+                }
+                style={{
+                  backgroundColor: preset.backgroundColor,
+                  borderColor: preset.strokeColor,
+                }}
+                onClick={() => updateData(preset)}
+              />
+            );
+          })}
+        </div>
+      </fieldset>
+    );
+  },
+});
 
 export const actionChangeStrokeColor = register<
   Partial<AppState> & { color?: string }
@@ -2658,6 +2780,450 @@ export const actionChangeArrowType = register<keyof typeof ARROW_TYPE>({
             )}
             onChange={(value) => updateData(value)}
           />
+        </div>
+      </fieldset>
+    );
+  },
+});
+
+const getSelectedOrEditingTextElements = (
+  elements: readonly ExcalidrawElement[],
+  appState: AppState,
+) => {
+  const selected = getSelectedElements(elements, appState, {
+    includeBoundTextElement: true,
+  }).filter(isTextElement);
+  if (appState.editingTextElement) {
+    const editing = elements.find(
+      (el) => el.id === appState.editingTextElement?.id,
+    );
+    if (
+      editing &&
+      isNonDeletedElement(editing) &&
+      isTextElement(editing) &&
+      !selected.includes(editing)
+    ) {
+      selected.push(editing);
+    }
+  }
+  return selected;
+};
+
+export const actionChangeFontWeight = register<FontWeight>({
+  name: "changeFontWeight",
+  label: "labels.fontWeight",
+  trackEvent: false,
+  predicate: (elements, appState, _, app) =>
+    !!appState.editingTextElement || isSomeTextSelected(appState, app),
+  perform: (elements, appState, value, app) => {
+    const targetTexts = getSelectedOrEditingTextElements(elements, appState);
+    const nextWeight: FontWeight =
+      value ??
+      (targetTexts.length > 0 &&
+      targetTexts.every((el) => el.fontWeight === "bold")
+        ? "normal"
+        : targetTexts.length === 0 && appState.currentItemFontWeight === "bold"
+        ? "normal"
+        : "bold");
+
+    const updatedElements = changeProperty(
+      elements,
+      appState,
+      (oldElement) => {
+        if (isTextElement(oldElement)) {
+          const container = app.scene.getContainerElement(oldElement);
+          let newElement: ExcalidrawTextElement = newElementWith(oldElement, {
+            fontWeight: nextWeight,
+          });
+          redrawTextBoundingBox(
+            newElement,
+            container,
+            app.scene,
+            app.renderEnvironment,
+          );
+          newElement = offsetElementAfterFontResize(
+            oldElement,
+            newElement,
+            app.scene,
+          );
+          return newElement;
+        }
+        return oldElement;
+      },
+      true,
+    );
+
+    getSelectedElements(elements, appState, {
+      includeBoundTextElement: true,
+    }).forEach((element) => {
+      if (isTextElement(element)) {
+        updateBoundElements(element, app.scene, {
+          renderEnvironment: app.renderEnvironment,
+        });
+      }
+    });
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemFontWeight: nextWeight,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  keyTest: (event) =>
+    event[KEYS.CTRL_OR_CMD] &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === KEYS.B,
+  PanelComponent: ({
+    elements,
+    appState,
+    updateData,
+    app,
+    data,
+    renderAction,
+  }) => {
+    const { isCompact } = getStylesPanelInfo(app);
+    const currentWeight = getFormValue<FontWeight | null>(
+      elements,
+      app,
+      (element) => {
+        const elementsMap = app.scene.getNonDeletedElementsMap();
+        if (isTextElement(element)) {
+          return element.fontWeight ?? "normal";
+        }
+        const boundTextElement = getBoundTextElement(element, elementsMap);
+        if (boundTextElement) {
+          return boundTextElement.fontWeight ?? "normal";
+        }
+        return null;
+      },
+      (element) =>
+        isTextElement(element) ||
+        getBoundTextElement(element, app.scene.getNonDeletedElementsMap()) !==
+          null,
+      (hasSelection) =>
+        hasSelection ? null : appState.currentItemFontWeight ?? "normal",
+    );
+
+    return (
+      <fieldset>
+        <legend>{t("labels.fontStyle")}</legend>
+        <div className="buttonList">
+          <RadioSelection<FontWeight>
+            type="button"
+            options={[
+              {
+                value: "normal",
+                text: t("labels.regular"),
+                icon: FontWeightRegularIcon,
+                testId: "fontWeight-normal",
+              },
+              {
+                value: "semibold",
+                text: t("labels.semibold"),
+                icon: FontWeightSemiBoldIcon,
+                testId: "fontWeight-semibold",
+              },
+              {
+                value: "bold",
+                text: `${t("labels.bold")} (${getShortcutKey("CtrlOrCmd+B")})`,
+                icon: FontWeightBoldIcon,
+                testId: "fontWeight-bold",
+              },
+            ]}
+            value={currentWeight}
+            onClick={(value) => {
+              const nextWeight: FontWeight =
+                value === currentWeight && value !== "normal"
+                  ? "normal"
+                  : value;
+              withCaretPositionPreservation(
+                () => updateData(nextWeight),
+                isCompact,
+                !!appState.editingTextElement,
+                data?.onPreventClose,
+              );
+            }}
+          />
+          {renderAction("changeFontStyle", data)}
+        </div>
+      </fieldset>
+    );
+  },
+});
+
+export const actionChangeFontStyle = register<FontStyle>({
+  name: "changeFontStyle",
+  label: "labels.italic",
+  trackEvent: false,
+  predicate: (elements, appState, _, app) =>
+    !!appState.editingTextElement || isSomeTextSelected(appState, app),
+  perform: (elements, appState, value, app) => {
+    const targetTexts = getSelectedOrEditingTextElements(elements, appState);
+    const nextStyle: FontStyle =
+      value ??
+      (targetTexts.length > 0 &&
+      targetTexts.every((el) => el.fontStyle === "italic")
+        ? "normal"
+        : targetTexts.length === 0 && appState.currentItemFontStyle === "italic"
+        ? "normal"
+        : "italic");
+
+    const updatedElements = changeProperty(
+      elements,
+      appState,
+      (oldElement) => {
+        if (isTextElement(oldElement)) {
+          const container = app.scene.getContainerElement(oldElement);
+          let newElement: ExcalidrawTextElement = newElementWith(oldElement, {
+            fontStyle: nextStyle,
+          });
+          redrawTextBoundingBox(
+            newElement,
+            container,
+            app.scene,
+            app.renderEnvironment,
+          );
+          newElement = offsetElementAfterFontResize(
+            oldElement,
+            newElement,
+            app.scene,
+          );
+          return newElement;
+        }
+        return oldElement;
+      },
+      true,
+    );
+
+    getSelectedElements(elements, appState, {
+      includeBoundTextElement: true,
+    }).forEach((element) => {
+      if (isTextElement(element)) {
+        updateBoundElements(element, app.scene, {
+          renderEnvironment: app.renderEnvironment,
+        });
+      }
+    });
+
+    return {
+      elements: updatedElements,
+      appState: {
+        ...appState,
+        currentItemFontStyle: nextStyle,
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+  keyTest: (event) =>
+    event[KEYS.CTRL_OR_CMD] &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === KEYS.I,
+  PanelComponent: ({ elements, appState, updateData, app, data }) => {
+    const { isCompact } = getStylesPanelInfo(app);
+    const currentStyle = getFormValue<FontStyle | null>(
+      elements,
+      app,
+      (element) => {
+        const elementsMap = app.scene.getNonDeletedElementsMap();
+        if (isTextElement(element)) {
+          return element.fontStyle ?? "normal";
+        }
+        const boundTextElement = getBoundTextElement(element, elementsMap);
+        if (boundTextElement) {
+          return boundTextElement.fontStyle ?? "normal";
+        }
+        return null;
+      },
+      (element) =>
+        isTextElement(element) ||
+        getBoundTextElement(element, app.scene.getNonDeletedElementsMap()) !==
+          null,
+      (hasSelection) =>
+        hasSelection ? null : appState.currentItemFontStyle ?? "normal",
+    );
+
+    return (
+      <RadioButton
+        icon={FontStyleItalicIcon}
+        title={`${t("labels.italic")} (${getShortcutKey("CtrlOrCmd+I")})`}
+        testId="fontStyle-italic"
+        active={currentStyle === "italic"}
+        onClick={() => {
+          withCaretPositionPreservation(
+            () => updateData(currentStyle === "italic" ? "normal" : "italic"),
+            isCompact,
+            !!appState.editingTextElement,
+            data?.onPreventClose,
+          );
+        }}
+      />
+    );
+  },
+});
+
+export const actionInsertLatex = register({
+  name: "insertLatex",
+  label: "labels.latex",
+  icon: LatexIcon,
+  keywords: ["latex", "math", "formula", "equation", "tex", "公式"],
+  trackEvent: { category: "toolbar" },
+  perform: (elements, appState, _value, app) => {
+    const selected = getSelectedElements(elements, appState);
+    const singleLatex =
+      selected.length === 1 && isLatexElement(selected[0])
+        ? selected[0]
+        : undefined;
+    return {
+      appState: {
+        ...appState,
+        openDialog: {
+          name: "latex",
+          elementId: singleLatex?.id,
+        },
+      },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    };
+  },
+  keyTest: (event) =>
+    event[KEYS.CTRL_OR_CMD] &&
+    event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === "m",
+});
+
+export const actionEditLatex = register({
+  name: "editLatex",
+  label: "labels.editLatex",
+  icon: LatexIcon,
+  trackEvent: { category: "element" },
+  perform: (elements, appState) => {
+    const selected = getSelectedElements(elements, appState);
+    const singleLatex =
+      selected.length === 1 && isLatexElement(selected[0])
+        ? selected[0]
+        : undefined;
+    if (!singleLatex) {
+      return false;
+    }
+    return {
+      appState: {
+        ...appState,
+        openDialog: {
+          name: "latex",
+          elementId: singleLatex.id,
+        },
+      },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    };
+  },
+  PanelComponent: ({ elements, appState, app }) => {
+    const selected = getSelectedElements(elements, appState);
+    const latexElements = selected.filter(
+      (el): el is NonDeleted<ExcalidrawImageElement> => isLatexElement(el),
+    );
+    if (latexElements.length === 0) {
+      return null;
+    }
+
+    const activeColor =
+      latexElements.length === 1
+        ? getLatexData(latexElements[0])?.color ?? "#1a202b"
+        : null;
+
+    const handleRecolor = async (nextColor: string) => {
+      const updatedFiles = [];
+      const replacements = new Map<string, ExcalidrawElement>();
+
+      for (const el of latexElements) {
+        const meta = getLatexData(el);
+        if (!meta) {
+          continue;
+        }
+        try {
+          const rendered = await renderLatexToSvg({
+            tex: meta.tex,
+            color: nextColor,
+            fontSize: meta.fontSize,
+            displayMode: meta.displayMode,
+            ownerDocument: app.ownerDocument,
+            ownerWindow: app.ownerWindow,
+          });
+          updatedFiles.push(rendered.fileData);
+          replacements.set(
+            el.id,
+            newElementWith(el, {
+              fileId: rendered.fileId,
+              status: "saved",
+              strokeColor: nextColor,
+              customData: {
+                ...el.customData,
+                [LATEX_CUSTOM_DATA_KEY]: {
+                  ...meta,
+                  color: nextColor,
+                },
+              },
+            }),
+          );
+        } catch {
+          // keep existing rendering if recolor fails
+        }
+      }
+
+      if (updatedFiles.length > 0) {
+        app.addFiles(updatedFiles);
+        const current = app.scene.getElementsIncludingDeleted();
+        app.syncActionResult({
+          elements: current.map((el) => replacements.get(el.id) ?? el),
+          captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+      }
+    };
+
+    return (
+      <fieldset>
+        <legend>{t("labels.latex")}</legend>
+        <div className="latex-panel-actions">
+          {latexElements.length === 1 && (
+            <button
+              type="button"
+              className="latex-panel-edit-btn"
+              data-testid="panel-edit-latex"
+              onClick={() =>
+                app.setOpenDialog({
+                  name: "latex",
+                  elementId: latexElements[0].id,
+                })
+              }
+            >
+              <span className="latex-panel-edit-btn__icon">{LatexIcon}</span>
+              <span>{t("labels.editLatex")}</span>
+            </button>
+          )}
+          <div className="academic-presets-strip">
+            {LATEX_COLORS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="academic-preset-chip"
+                data-testid={`latex-panel-color-${item.id}`}
+                title={item.label}
+                aria-label={item.label}
+                style={{
+                  backgroundColor: item.color,
+                  borderColor:
+                    activeColor?.toLowerCase() === item.color.toLowerCase()
+                      ? "var(--color-primary)"
+                      : "rgba(0,0,0,0.18)",
+                }}
+                onClick={() => handleRecolor(item.color)}
+              />
+            ))}
+          </div>
         </div>
       </fieldset>
     );

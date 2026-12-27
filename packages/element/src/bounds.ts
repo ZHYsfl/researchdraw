@@ -791,10 +791,13 @@ export const CARDINALITY_ZERO_CIRCLE_SCALE = 0.8;
 export const getArrowheadSize = (arrowhead: Arrowhead): number => {
   switch (arrowhead) {
     case "arrow":
-      return 25;
+      return 22;
+    case "triangle":
+    case "triangle_outline":
+      return 11;
     case "diamond":
     case "diamond_outline":
-      return 12;
+      return 11;
     case "cardinality_many":
     case "cardinality_one_or_many":
     case "cardinality_zero_or_many":
@@ -804,7 +807,7 @@ export const getArrowheadSize = (arrowhead: Arrowhead): number => {
     case "cardinality_zero_or_one":
       return CARDINALITY_MARKER_SIZE;
     default:
-      return 15;
+      return 14;
   }
 };
 
@@ -834,6 +837,9 @@ export const getArrowheadAngle = (
         (ARROW_ARROWHEAD_WIDEST_ANGLE - ARROW_ARROWHEAD_ANGLE) *
           shrinkage) as Degrees;
     }
+    case "triangle":
+    case "triangle_outline":
+      return 22 as Degrees;
     default:
       return 25 as Degrees;
   }

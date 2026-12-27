@@ -4,6 +4,8 @@ import {
   DEFAULT_ELEMENT_PROPS,
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE,
+  DEFAULT_FONT_STYLE,
+  DEFAULT_FONT_WEIGHT,
   DEFAULT_ELEMENT_STROKE_WIDTH_KEY,
   DEFAULT_TEXT_ALIGN,
   DEFAULT_GRID_SIZE,
@@ -74,7 +76,7 @@ export const getExportScales = (
  * export pipeline, which must be importable outside a browser realm.
  */
 export const getDefaultExportScale = (ownerWindow?: Window | null) => {
-  return getDeviceExportScale(ownerWindow) ?? 1;
+  return Math.max(2, getDeviceExportScale(ownerWindow) ?? 2);
 };
 
 /**
@@ -89,16 +91,18 @@ export const getDefaultAppState = (
     theme: THEME.LIGHT,
     collaborators: new Map(),
     currentItemBackgroundColor: DEFAULT_ELEMENT_PROPS.backgroundColor,
-    currentItemEndArrowhead: "arrow",
+    currentItemEndArrowhead: "triangle",
     currentItemFillStyle: DEFAULT_ELEMENT_PROPS.fillStyle,
     currentItemFontFamily: DEFAULT_FONT_FAMILY,
     currentItemFontSize: DEFAULT_FONT_SIZE,
+    currentItemFontWeight: DEFAULT_FONT_WEIGHT,
+    currentItemFontStyle: DEFAULT_FONT_STYLE,
     currentItemOpacity: DEFAULT_ELEMENT_PROPS.opacity,
     currentItemRoughness: DEFAULT_ELEMENT_PROPS.roughness,
     currentItemStrokeVariability: "constant",
     currentItemStartArrowhead: null,
     currentItemStrokeColor: DEFAULT_ELEMENT_PROPS.strokeColor,
-    currentItemStickynoteStrokeColor: DEFAULT_ELEMENT_PROPS.strokeColor,
+    currentItemStickynoteStrokeColor: COLOR_PALETTE.black,
     currentItemStickynoteBackgroundColor: DEFAULT_STICKY_NOTE_BG,
     currentItemRoundness: isTestEnv() ? "sharp" : "round",
     currentItemArrowType: ARROW_TYPE.round,
@@ -232,6 +236,8 @@ const APP_STATE_STORAGE_CONF = (<
   currentItemFillStyle: { browser: true, export: false, server: false },
   currentItemFontFamily: { browser: true, export: false, server: false },
   currentItemFontSize: { browser: true, export: false, server: false },
+  currentItemFontWeight: { browser: true, export: false, server: false },
+  currentItemFontStyle: { browser: true, export: false, server: false },
   currentItemRoundness: {
     browser: true,
     export: false,

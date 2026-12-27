@@ -42,6 +42,30 @@ export interface FontMetadata {
  * never into this record.
  */
 export const FONT_METADATA: Readonly<Record<number, FontMetadata>> = {
+  [FONT_FAMILY.Inter]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 1984,
+      descender: -494,
+      lineHeight: 1.25,
+    },
+  },
+  [FONT_FAMILY["Source Serif 4"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1036,
+      descender: -335,
+      lineHeight: 1.32,
+    },
+  },
+  [FONT_FAMILY["JetBrains Mono"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1020,
+      descender: -300,
+      lineHeight: 1.3,
+    },
+  },
   [FONT_FAMILY.Excalifont]: {
     metrics: {
       unitsPerEm: 1000,

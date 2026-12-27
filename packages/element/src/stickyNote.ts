@@ -1,5 +1,5 @@
 import {
-  DEFAULT_ELEMENT_PROPS,
+  COLOR_PALETTE,
   DEFAULT_STICKY_NOTE_BG,
   MIN_FONT_SIZE,
   arrayToMap,
@@ -70,7 +70,7 @@ export const normalizeStickyNoteStrokeColor = (
   strokeColor: string | null | undefined,
 ) => {
   return !strokeColor || isTransparent(strokeColor)
-    ? DEFAULT_ELEMENT_PROPS.strokeColor
+    ? COLOR_PALETTE.black
     : strokeColor;
 };
 

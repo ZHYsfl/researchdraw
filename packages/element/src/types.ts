@@ -7,6 +7,8 @@ import type {
   MIME_TYPES,
   FontFamily,
   FontString,
+  FontStyle,
+  FontWeight,
   RoundnessType,
   StrokeStyle,
   StrokeWidthKey,
@@ -33,6 +35,8 @@ export type {
   FillStyle,
   FontFamilyKeys,
   FontString,
+  FontStyle,
+  FontWeight,
   RoundnessType,
   StrokeStyle,
 };
@@ -297,6 +301,10 @@ export type ExcalidrawTextElement = _ExcalidrawElementBase &
     type: "text";
     fontSize: number;
     fontFamily: FontFamily;
+    /** Optional publication typographic weight ("normal" | "semibold" | "bold") */
+    fontWeight?: FontWeight;
+    /** Optional publication typographic style ("normal" | "italic") */
+    fontStyle?: FontStyle;
     /**
      * The font size the user picked, from which the layout derives `fontSize`.
      * Today only sticky note labels have one: the auto-fit shrinks below it

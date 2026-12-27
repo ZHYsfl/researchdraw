@@ -125,10 +125,10 @@ export const CLASSES = {
 };
 
 export const FONT_SIZES = {
-  sm: 16,
-  md: 20,
-  lg: 28,
-  xl: 36,
+  sm: 13,
+  md: 16,
+  lg: 22,
+  xl: 28,
 } as const;
 
 export const CJK_HAND_DRAWN_FALLBACK_FONT = "Xiaolai";
@@ -153,6 +153,9 @@ export const FONT_FAMILY = {
   "Comic Shanns": 8,
   "Liberation Sans": 9,
   Assistant: 10,
+  Inter: 11,
+  "Source Serif 4": 12,
+  "JetBrains Mono": 13,
 };
 
 /** separates the provider id from the family name, i.e. "google:Roboto" */
@@ -283,10 +286,12 @@ export const getCustomFontCSSFamily = (fontFamily: string): string => {
 // Segoe UI Emoji fails to properly fallback for some glyphs: ∞, ∫, ≠
 // so we need to have generic font fallback before it
 export const SANS_SERIF_GENERIC_FONT = "sans-serif";
+export const SERIF_GENERIC_FONT = "serif";
 export const MONOSPACE_GENERIC_FONT = "monospace";
 
 export const FONT_FAMILY_GENERIC_FALLBACKS = {
   [SANS_SERIF_GENERIC_FONT]: 998,
+  [SERIF_GENERIC_FONT]: 997,
   [MONOSPACE_GENERIC_FONT]: 999,
 };
 
@@ -302,7 +307,10 @@ export function getGenericFontFamilyFallback(
   switch (fontFamily) {
     case FONT_FAMILY.Cascadia:
     case FONT_FAMILY["Comic Shanns"]:
+    case FONT_FAMILY["JetBrains Mono"]:
       return MONOSPACE_GENERIC_FONT;
+    case FONT_FAMILY["Source Serif 4"]:
+      return SERIF_GENERIC_FONT;
 
     default:
       return SANS_SERIF_GENERIC_FONT;
@@ -350,7 +358,7 @@ export const FRAME_STYLE = {
 };
 
 export const MIN_FONT_SIZE = 1;
-export const DEFAULT_FONT_SIZE = 20;
+export const DEFAULT_FONT_SIZE = 16;
 export const STICKY_NOTE_MIN_FONT_SIZE = 16;
 export const STICKY_NOTE_MAX_FONT_SIZE = 512;
 export const STICKY_NOTE_FALLBACK_FONT_SIZE = 28;
@@ -395,7 +403,9 @@ export const STICKY_NOTE_SHADOW_OFFSET = 3;
 export const STICKY_NOTE_SHADOW_OPACITY = 0.16;
 export const STICKY_NOTE_EDGE_SHADOW_WIDTH = 0.5;
 export const STICKY_NOTE_EDGE_SHADOW_OPACITY = 0.08;
-export const DEFAULT_FONT_FAMILY = FONT_FAMILY.Excalifont;
+export const DEFAULT_FONT_FAMILY = FONT_FAMILY.Inter;
+export const DEFAULT_FONT_WEIGHT = "normal" as const;
+export const DEFAULT_FONT_STYLE = "normal" as const;
 /** number of slots in the font-picker top-picks strip — pick customization
  * (replace / reorder) preserves it. Must equal `DEFAULT_FONTS.length` in
  * `packages/excalidraw/components/FontPicker/FontPicker.tsx` (enforced by
@@ -535,7 +545,7 @@ export const URL_HASH_KEYS = {
 export const MAX_DECIMALS_FOR_SVG_EXPORT = 2;
 
 export const EXPORT_SCALES = [1, 2, 3];
-export const DEFAULT_EXPORT_PADDING = 10; // px
+export const DEFAULT_EXPORT_PADDING = 16; // px
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 export const SVG_DOCUMENT_PREAMBLE = `<?xml version="1.0" standalone="no"?>
@@ -573,7 +583,8 @@ export const ELEMENT_PENDING_DRAW_SHAPE_OPACITY = 70;
 // below the cutoff size.
 export const DEFAULT_PROPORTIONAL_RADIUS = 0.25;
 // Fixed radius for the ADAPTIVE_RADIUS algorithm. In pixels.
-export const DEFAULT_ADAPTIVE_RADIUS = 32;
+// Tuned for crisp academic diagram cards & nodes (e.g., 8-10px corners).
+export const DEFAULT_ADAPTIVE_RADIUS = 10;
 // roundness type (algorithm)
 export const ROUNDNESS = {
   // Used for legacy rounding (rectangles), which currently works the same
@@ -612,9 +623,9 @@ export const STROKE_WIDTH: Readonly<
   Record<StrokeWidthKey | "extraBold", number>
 > = {
   thin: 1,
-  medium: 2,
-  bold: 4,
-  extraBold: 8, // unused (may be introduced in the future)
+  medium: 1.75,
+  bold: 3,
+  extraBold: 6, // unused (may be introduced in the future)
 };
 
 // freedraw schema 2.0 uses thinner stroke, but to maintain backwards and
@@ -652,12 +663,12 @@ export const DEFAULT_ELEMENT_PROPS: {
   opacity: number;
   locked: boolean;
 } = {
-  strokeColor: COLOR_PALETTE.black,
-  backgroundColor: COLOR_PALETTE.transparent,
+  strokeColor: COLOR_PALETTE.gray[4],
+  backgroundColor: COLOR_PALETTE.gray[1],
   fillStyle: "solid",
   strokeWidth: STROKE_WIDTH[DEFAULT_ELEMENT_STROKE_WIDTH_KEY],
   strokeStyle: "solid",
-  roughness: ROUGHNESS.artist,
+  roughness: ROUGHNESS.architect,
   opacity: 100,
   locked: false,
 };
