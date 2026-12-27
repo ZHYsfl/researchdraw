@@ -4,12 +4,14 @@ import { useState } from "react";
 import { KEYS } from "@excalidraw/common";
 
 import { trackEvent } from "../analytics";
+import { getShortcutFromShortcutName } from "../actions/shortcuts";
 import { useTunnels } from "../context/tunnels";
 import { getFoldedTools } from "../hooks/useToolbarFolding";
 import { t } from "../i18n";
 
 import { useEditorInterface, useStylesPanelMode } from "./App.context";
 import { HintViewer } from "./HintViewer";
+import { IconButton } from "./IconButton";
 import { Island } from "./Island";
 import { LockButton } from "./LockButton";
 import { PenModeButton } from "./PenModeButton";
@@ -26,6 +28,7 @@ import {
   MagicIcon,
   mermaidLogoIcon,
   DotsIcon,
+  LatexIcon,
 } from "./icons";
 import {
   ArrowToolButton,
@@ -231,6 +234,14 @@ const ExtraToolsDropdown = ({
         </div>
         {app.props.aiEnabled !== false && <TTDDialogTriggerTunnel.Out />}
         <DropdownMenu.Item
+          onSelect={() => app.setOpenDialog({ name: "latex" })}
+          icon={LatexIcon}
+          shortcut={getShortcutFromShortcutName("insertLatex")}
+          data-testid="extra-toolbar-latex"
+        >
+          {t("toolBar.latex")}
+        </DropdownMenu.Item>
+        <DropdownMenu.Item
           onSelect={() => app.setOpenDialog({ name: "ttd", tab: "mermaid" })}
           icon={mermaidLogoIcon}
           data-testid="toolbar-embeddable"
@@ -347,6 +358,18 @@ export const Toolbar = ({
             <FreedrawToolButton {...toolProps} />
           ))}
         {shows("text") && <TextToolButton {...toolProps} />}
+        <IconButton
+          type="button"
+          icon={LatexIcon}
+          title={`${t("toolBar.latex")} — ${getShortcutFromShortcutName(
+            "insertLatex",
+          )}`}
+          aria-label={t("toolBar.latex")}
+          data-testid="toolbar-latex"
+          onClick={() => {
+            app.setOpenDialog({ name: "latex" });
+          }}
+        />
         {shows("stickynote") && <StickyNoteToolButton {...toolProps} />}
         {shows("eraser") && <EraserToolButton {...toolProps} />}
 

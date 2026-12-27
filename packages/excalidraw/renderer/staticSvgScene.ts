@@ -5,6 +5,7 @@ import {
   SVG_NS,
   THEME,
   DARK_THEME_FILTER,
+  getCSSFontWeight,
   getFontFamilyString,
   isRTL,
   isTestEnv,
@@ -56,8 +57,53 @@ import type { Drawable } from "@excalidraw/sloppy";
 
 import type { RoughSVG } from "@excalidraw/sloppy";
 
+import { decodeSvgDataUrl, isLatexElement } from "../latex/latexToSvg";
+
 import type { RenderableElementsMap, SVGRenderConfig } from "../scene/types";
 import type { AppState, BinaryFiles } from "../types";
+
+const inlineLatexSvgElement = (
+  dataURL: string,
+  elementId: string,
+  ownerDocument: Document,
+): SVGSVGElement | null => {
+  const rawMarkup = decodeSvgDataUrl(dataURL);
+  if (!rawMarkup) {
+    return null;
+  }
+  const ParserCtor =
+    ownerDocument.defaultView?.DOMParser ??
+    (typeof DOMParser !== "undefined" ? DOMParser : null);
+  if (!ParserCtor) {
+    return null;
+  }
+  try {
+    const prefix = `mjx-${elementId.replace(/[^a-zA-Z0-9_-]/g, "")}-`;
+    // Scope all internal MathJax glyph IDs so multiple formulas in one
+    // exported SVG never collide in Illustrator, Inkscape, Figma, or browsers.
+    const scopedMarkup = rawMarkup
+      .replace(/\bid="([^"]+)"/g, `id="${prefix}$1"`)
+      .replace(/\b(xlink:)?href="#([^"]+)"/g, `$1href="#${prefix}$2"`)
+      .replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`);
+    const parsed = new ParserCtor().parseFromString(
+      scopedMarkup,
+      "image/svg+xml",
+    );
+    if (parsed.querySelector("parsererror")) {
+      return null;
+    }
+    const parsedSvg = parsed.documentElement;
+    if (!parsedSvg || parsedSvg.tagName.toLowerCase() !== "svg") {
+      return null;
+    }
+    return ownerDocument.importNode(
+      parsedSvg,
+      true,
+    ) as unknown as SVGSVGElement;
+  } catch {
+    return null;
+  }
+};
 
 const roughSVGDrawWithPrecision = (
   rsvg: RoughSVG,
@@ -288,6 +334,7 @@ const renderElementToSvg = (
         node.setAttribute("fill-opacity", `${opacity}`);
       }
       node.setAttribute("stroke-linecap", "round");
+      node.setAttribute("stroke-linejoin", "round");
       node.setAttribute(
         "transform",
         `translate(${offsetX || 0} ${
@@ -321,6 +368,7 @@ const renderElementToSvg = (
         node.setAttribute("fill-opacity", `${opacity}`);
       }
       node.setAttribute("stroke-linecap", "round");
+      node.setAttribute("stroke-linejoin", "round");
       node.setAttribute(
         "transform",
         `translate(${offsetX || 0} ${
@@ -478,6 +526,7 @@ const renderElementToSvg = (
         group.setAttribute("mask", `url(#mask-${element.id})`);
       }
       group.setAttribute("stroke-linecap", "round");
+      group.setAttribute("stroke-linejoin", "round");
 
       const shapes = ShapeCache.generateElementShape(element, renderConfig);
       shapes.forEach((shape) => {
@@ -589,6 +638,53 @@ const renderElementToSvg = (
       const fileData =
         isInitializedImageElement(element) && files[element.fileId];
       if (fileData) {
+        if (
+          isLatexElement(element) &&
+          !element.crop &&
+          fileData.mimeType === MIME_TYPES.svg
+        ) {
+          const inlinedSvg = inlineLatexSvgElement(
+            fileData.dataURL,
+            element.id,
+            svgRoot.ownerDocument,
+          );
+          if (inlinedSvg) {
+            inlinedSvg.setAttribute("x", "0");
+            inlinedSvg.setAttribute("y", "0");
+            inlinedSvg.setAttribute("width", `${element.width}`);
+            inlinedSvg.setAttribute("height", `${element.height}`);
+            inlinedSvg.setAttribute("opacity", `${opacity}`);
+            inlinedSvg.setAttribute("overflow", "visible");
+
+            const g = svgRoot.ownerDocument.createElementNS(SVG_NS, "g");
+            if (renderConfig.theme === THEME.DARK) {
+              g.setAttribute("filter", DARK_THEME_FILTER);
+            }
+            if (element.scale[0] !== 1 || element.scale[1] !== 1) {
+              inlinedSvg.setAttribute(
+                "transform",
+                `translate(${cx} ${cy}) scale(${element.scale[0]} ${
+                  element.scale[1]
+                }) translate(${-cx} ${-cy})`,
+              );
+            }
+            g.appendChild(inlinedSvg);
+            g.setAttribute(
+              "transform",
+              `translate(${offsetX} ${offsetY}) rotate(${degree} ${cx} ${cy})`,
+            );
+            const clipG = maybeWrapNodesInFrameClipPath(
+              element,
+              root,
+              [g],
+              renderConfig.frameRendering,
+              elementsMap,
+            );
+            addToRoot(clipG || g, element);
+            break;
+          }
+        }
+
         const { reuseImages = true } = renderConfig;
 
         let symbolId = `image-${fileData.id}`;
@@ -825,6 +921,13 @@ const renderElementToSvg = (
           text.setAttribute("y", `${i * lineHeightPx + verticalOffset}`);
           text.setAttribute("font-family", getFontFamilyString(element));
           text.setAttribute("font-size", `${element.fontSize}px`);
+          const cssFontWeight = getCSSFontWeight(element.fontWeight);
+          if (cssFontWeight) {
+            text.setAttribute("font-weight", cssFontWeight);
+          }
+          if (element.fontStyle === "italic") {
+            text.setAttribute("font-style", "italic");
+          }
           text.setAttribute(
             "fill",
             applyDarkModeFilter(

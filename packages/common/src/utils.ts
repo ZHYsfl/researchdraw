@@ -13,7 +13,13 @@ import {
 } from "./constants";
 
 import type { MaybePromise, ResolutionType } from "./utility-types";
-import type { FontString, UnsubscribeCallback, Zoom } from "./types";
+import type {
+  FontString,
+  FontStyle,
+  FontWeight,
+  UnsubscribeCallback,
+  Zoom,
+} from "./types";
 
 import type { EVENT, FontFamily } from "./constants";
 
@@ -127,6 +133,11 @@ export const isWritableElement = (
   );
 };
 
+const formatCssFontFamily = (name: string) =>
+  name.split(/\s+/).every((token) => /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(token))
+    ? name
+    : `'${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
 export const getFontFamilyString = ({
   fontFamily,
 }: {
@@ -146,7 +157,9 @@ export const getFontFamilyString = ({
 
   for (const [fontFamilyString, id] of Object.entries(FONT_FAMILY)) {
     if (id === fontFamily) {
-      return `${fontFamilyString}${getFontFamilyFallbacks(id)
+      return `${formatCssFontFamily(fontFamilyString)}${getFontFamilyFallbacks(
+        id,
+      )
         .map((x) => `, ${x}`)
         .join("")}`;
     }
@@ -154,15 +167,35 @@ export const getFontFamilyString = ({
   return WINDOWS_EMOJI_FALLBACK_FONT;
 };
 
-/** returns fontSize+fontFamily string for assignment to DOM elements */
+export const getCSSFontWeight = (fontWeight?: FontWeight): string | null => {
+  switch (fontWeight) {
+    case "semibold":
+      return "600";
+    case "bold":
+      return "700";
+    default:
+      return null;
+  }
+};
+
+/** returns [fontStyle] [fontWeight] fontSize+fontFamily string for assignment to DOM/Canvas */
 export const getFontString = ({
   fontSize,
   fontFamily,
+  fontWeight,
+  fontStyle,
 }: {
   fontSize: number;
   fontFamily: FontFamily;
+  fontWeight?: FontWeight;
+  fontStyle?: FontStyle;
 }) => {
-  return `${fontSize}px ${getFontFamilyString({ fontFamily })}` as FontString;
+  const stylePrefix = fontStyle === "italic" ? "italic " : "";
+  const cssWeight = getCSSFontWeight(fontWeight);
+  const weightPrefix = cssWeight ? `${cssWeight} ` : "";
+  return `${stylePrefix}${weightPrefix}${fontSize}px ${getFontFamilyString({
+    fontFamily,
+  })}` as FontString;
 };
 
 /** executes callback in the frame that's after the current one */

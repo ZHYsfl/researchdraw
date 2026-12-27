@@ -26,7 +26,7 @@ import { ButtonSeparator } from "../ButtonSeparator";
 import {
   FontFamilyCodeIcon,
   FontFamilyNormalIcon,
-  FreedrawIcon,
+  FontFamilySerifIcon,
 } from "../icons";
 import { TopPicksContextMenu } from "../TopPicksDnD/TopPicksContextMenu";
 import {
@@ -49,21 +49,21 @@ import "./FontPicker.scss";
 // length must equal FONT_TOP_PICKS_SLOTS (enforced by fontTopPicks.test.ts)
 export const DEFAULT_FONTS = [
   {
-    value: FONT_FAMILY.Excalifont,
-    icon: FreedrawIcon,
-    text: t("labels.handDrawn"),
-    testId: "font-family-hand-drawn",
-  },
-  {
-    value: FONT_FAMILY.Nunito,
+    value: FONT_FAMILY.Inter,
     icon: FontFamilyNormalIcon,
-    text: t("labels.normal"),
+    text: "Inter (Sans)",
     testId: "font-family-normal",
   },
   {
-    value: FONT_FAMILY["Comic Shanns"],
+    value: FONT_FAMILY["Source Serif 4"],
+    icon: FontFamilySerifIcon,
+    text: "Source Serif 4 (Serif)",
+    testId: "font-family-serif",
+  },
+  {
+    value: FONT_FAMILY["JetBrains Mono"],
     icon: FontFamilyCodeIcon,
-    text: t("labels.code"),
+    text: "JetBrains Mono (Code)",
     testId: "font-family-code",
   },
 ];

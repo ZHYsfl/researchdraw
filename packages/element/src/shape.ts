@@ -261,9 +261,18 @@ export class ShapeCache {
   };
 }
 
-const getDashArrayDashed = (strokeWidth: number) => [8, 8 + strokeWidth];
+const getDashArrayDashed = (strokeWidth: number, roughness = 1) =>
+  roughness === 0
+    ? [
+        Math.round(Math.max(5.5, strokeWidth * 3.5) * 10) / 10,
+        Math.round(Math.max(4, strokeWidth * 2.5) * 10) / 10,
+      ]
+    : [8, 8 + strokeWidth];
 
-const getDashArrayDotted = (strokeWidth: number) => [1.5, 6 + strokeWidth];
+const getDashArrayDotted = (strokeWidth: number, roughness = 1) =>
+  roughness === 0
+    ? [0.5, Math.round(Math.max(4, strokeWidth * 2.5) * 10) / 10]
+    : [1.5, 6 + strokeWidth];
 
 function adjustRoughness(element: ExcalidrawElement): number {
   const roughness = element.roughness;
@@ -293,21 +302,23 @@ export const generateRoughOptions = (
   continuousPath = false,
   isDarkMode: boolean = false,
 ): Options => {
+  const isCrispVector = element.roughness === 0;
   const options: Options = {
     seed: element.seed,
     strokeLineDash:
       element.strokeStyle === "dashed"
-        ? getDashArrayDashed(element.strokeWidth)
+        ? getDashArrayDashed(element.strokeWidth, element.roughness)
         : element.strokeStyle === "dotted"
-        ? getDashArrayDotted(element.strokeWidth)
+        ? getDashArrayDotted(element.strokeWidth, element.roughness)
         : undefined,
-    // for non-solid strokes, disable multiStroke because it tends to make
-    // dashes/dots overlay each other
-    disableMultiStroke: element.strokeStyle !== "solid",
-    // for non-solid strokes, increase the width a bit to make it visually
-    // similar to solid strokes, because we're also disabling multiStroke
+    // For crisp vector mode (roughness === 0) and non-solid strokes, always use
+    // a single clean stroke pass so vector paths & SVG exports stay razor-sharp.
+    disableMultiStroke: isCrispVector || element.strokeStyle !== "solid",
+    continuousPath: isCrispVector,
+    // Only compensate stroke width when disabling multiStroke on sketchy paths;
+    // crisp vector strokes keep their exact width across solid, dashed & dotted.
     strokeWidth:
-      element.strokeStyle !== "solid"
+      !isCrispVector && element.strokeStyle !== "solid"
         ? element.strokeWidth + 0.5
         : element.strokeWidth,
     // when increasing strokeWidth, we must explicitly set fillWeight and
@@ -534,9 +545,28 @@ const getArrowheadShapes = (
       }
 
       const [x, y, x2, y2, x3, y3] = arrowheadPoints;
+      const isCrispFilledTriangle =
+        element.roughness === 0 && arrowhead === "triangle";
+      // Extend the tip slightly forward on crisp filled triangles so the round
+      // cap of the arrow shaft never pokes through the sharp nose.
+      let tipX = x;
+      let tipY = y;
+      if (isCrispFilledTriangle) {
+        const baseMidX = (x2 + x3) / 2;
+        const baseMidY = (y2 + y3) / 2;
+        const dirLen = Math.hypot(x - baseMidX, y - baseMidY);
+        if (dirLen > 0) {
+          const advance = element.strokeWidth * 0.45;
+          tipX = x + ((x - baseMidX) / dirLen) * advance;
+          tipY = y + ((y - baseMidY) / dirLen) * advance;
+        }
+      }
       const triangleOptions = {
         ...options,
         roughness: Math.min(1, options.roughness || 0),
+        strokeWidth: isCrispFilledTriangle
+          ? Math.min(0.85, element.strokeWidth * 0.45)
+          : options.strokeWidth,
         // a second stroke would stray from the fill
         disableMultiStroke: true,
         // keep the corners of the small polygon in place, only bow the edges
@@ -550,7 +580,7 @@ const getArrowheadShapes = (
         fillArrowheadOutline(
           generator.polygon(
             [
-              [x, y],
+              [tipX, tipY],
               [x2, y2],
               [x3, y3],
             ],
@@ -946,12 +976,23 @@ const _generateElementShape = (
         const w = element.width;
         const h = element.height;
         const r = getCornerRadius(Math.min(w, h), element);
+        const k = r * 0.5522847498;
+        const pathData =
+          element.roughness === 0
+            ? `M ${r} 0 L ${w - r} 0 C ${w - r + k} 0, ${w} ${
+                r - k
+              }, ${w} ${r} L ${w} ${h - r} C ${w} ${h - r + k}, ${
+                w - r + k
+              } ${h}, ${w - r} ${h} L ${r} ${h} C ${r - k} ${h}, 0 ${
+                h - r + k
+              }, 0 ${h - r} L 0 ${r} C 0 ${r - k}, ${r - k} 0, ${r} 0 Z`
+            : `M ${r} 0 L ${w - r} 0 Q ${w} 0, ${w} ${r} L ${w} ${
+                h - r
+              } Q ${w} ${h}, ${w - r} ${h} L ${r} ${h} Q 0 ${h}, 0 ${
+                h - r
+              } L 0 ${r} Q 0 0, ${r} 0`;
         shape = generator.path(
-          `M ${r} 0 L ${w - r} 0 Q ${w} 0, ${w} ${r} L ${w} ${
-            h - r
-          } Q ${w} ${h}, ${w - r} ${h} L ${r} ${h} Q 0 ${h}, 0 ${
-            h - r
-          } L 0 ${r} Q 0 0, ${r} 0`,
+          pathData,
           generateRoughOptions(
             modifyIframeLikeForRoughOptions(
               element,
@@ -1179,7 +1220,7 @@ const _generateElementShape = (
   }
 };
 
-export const ELBOW_ARROW_CORNER_RADIUS = 16;
+export const ELBOW_ARROW_CORNER_RADIUS = 10;
 
 export const generateElbowArrowShape = (
   routePoints: readonly LocalPoint[],

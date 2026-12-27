@@ -154,6 +154,8 @@ export const actionPasteStyles = register({
               const newTextElement = newElementWith(newElement, {
                 ...getBaseFontSizeUpdate(newElement, fontSize, elementsMap),
                 fontFamily,
+                fontWeight: sourceText.fontWeight ?? "normal",
+                fontStyle: sourceText.fontStyle ?? "normal",
                 textAlign: sourceText.textAlign || DEFAULT_TEXT_ALIGN,
                 lineHeight: sourceText.lineHeight || getLineHeight(fontFamily),
               });

@@ -8,6 +8,9 @@ export {
 export { actionSelectAll } from "./actionSelectAll";
 export { actionDuplicateSelection } from "./actionDuplicateSelection";
 export {
+  actionApplyAcademicPreset,
+  actionInsertLatex,
+  actionEditLatex,
   actionChangeStrokeColor,
   actionChangeBackgroundColor,
   actionChangeBucketFillBackgroundColor,
@@ -18,6 +21,8 @@ export {
   actionChangeOpacity,
   actionChangeFontSize,
   actionChangeFontFamily,
+  actionChangeFontWeight,
+  actionChangeFontStyle,
   actionChangeTextAlign,
   actionChangeVerticalAlign,
   actionChangeArrowProperties,

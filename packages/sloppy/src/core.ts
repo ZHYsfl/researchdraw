@@ -41,6 +41,7 @@ export interface Options {
   fillLineDashOffset?: number;
   disableMultiStroke?: boolean;
   disableMultiStrokeFill?: boolean;
+  continuousPath?: boolean;
   preserveVertices?: boolean;
   fixedDecimalPlaceDigits?: number;
   fillShapeRoughnessGain?: number;
@@ -66,6 +67,7 @@ export interface ResolvedOptions extends Options {
   randomizer?: Random;
   disableMultiStroke: boolean;
   disableMultiStrokeFill: boolean;
+  continuousPath?: boolean;
   preserveVertices: boolean;
   fillShapeRoughnessGain: number;
 }

@@ -266,6 +266,7 @@ export default defineConfig(({ mode }) => {
             "404.html",
             "fonts.css",
             "**/locales/**",
+            "**/mathjax/**",
             "service-worker.js",
             "**/*.chunk-*.js",
             // CodeMirrorEditor can't be assigned a `.chunk` name via

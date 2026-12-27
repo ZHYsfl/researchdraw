@@ -46,7 +46,7 @@ export class ExcalidrawFontFace {
    */
   public readonly cssFamily: string;
 
-  private readonly descriptors?: FontFaceDescriptors;
+  public readonly descriptors?: FontFaceDescriptors;
 
   private readonly uri: string;
 
